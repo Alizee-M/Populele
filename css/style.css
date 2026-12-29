@@ -203,3 +203,4 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .mini { display: grid; grid-template-columns: repeat(5, 1fr); background: #33241b; border-radius: 10px; margin-top: .7rem; overflow: hidden; }
 .mini i { height: 54px; border-right: 2px solid #b9a48f; display: grid; place-items: center; background: linear-gradient(#0000 47%, #d9cbbb 47%, #d9cbbb 53%, #0000 53%); }
 .mini i.on::after { content: ''; width: 26px; height: 26px; border-radius: 50%; background: #ff5a3c; box-shadow: 0 0 0 5px #ff5a3c55; }
+.guide .part { font-size: 1.4rem; margin: 1.2rem 0 .3rem; }

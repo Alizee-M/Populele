@@ -9,7 +9,7 @@ doigtés s'allument sur le manche au fil de la chanson.
 ## Utilisation sur iPhone
 
 L'app affiche elle-même ce tuto quand on l'ouvre dans Safari, avec un bouton « Ouvrir dans Bluefy » (lien
-`bluefy://open?url=…`).
+`bluefy://open?url=…`). Tuto complet, sur n'importe quel appareil : https://alizee-m.github.io/Populele/#tuto
 
 Safari et Chrome sur iPhone ne donnent pas accès au Bluetooth aux sites web. Il faut passer par **Bluefy**
 (navigateur gratuit sur l'App Store, qui ajoute le Web Bluetooth).

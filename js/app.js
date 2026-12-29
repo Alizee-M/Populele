@@ -114,11 +114,15 @@ $('#guide-copy').addEventListener('click', async () => { if (await copyText(appU
 $('#guide-connect-btn').addEventListener('click', () => doConnect(false));
 $('#guide-all').addEventListener('click', () => doConnect(true));
 $('#guide-skip').addEventListener('click', () => show('songs'));
+addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); });
 $('#s-guide').addEventListener('click', () => show('guide'));
 hooks.guide = { enter() {
-  $('#guide-install').hidden = Populele.isSupported();
-  $('#guide-connect').hidden = !Populele.isSupported();
-  $('#top-title').textContent = Populele.isSupported() ? 'Connecter le ukulélé' : 'Sur iPhone';
+  // Adresse en #tuto : tout le tuto, sur n'importe quel appareil.
+  const all = location.hash === '#tuto';
+  $('#guide-install').hidden = !all && Populele.isSupported();
+  $('#guide-connect').hidden = !all && !Populele.isSupported();
+  for (const h of document.querySelectorAll('.part')) h.hidden = !all;
+  $('#top-title').textContent = all ? 'Tuto iPhone' : Populele.isSupported() ? 'Connecter le ukulélé' : 'Sur iPhone';
 } };
 
 // ---------- Schéma d'accord ----------
@@ -450,7 +454,7 @@ $('#reset-demo').addEventListener('click', () => {
 
 // ---------- Démarrage ----------
 initLearn({ uke, show, banner, store, diagramSVG, hooks });
-if (!Populele.isSupported() && !isIOS) banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
+if (!Populele.isSupported() && !isIOS && location.hash !== '#tuto') banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
 // Dans Safari, à chaque ouverture : c'est là qu'on tombe si on touche le lien reçu.
-show(isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'songs' : 'guide') : 'songs');
+show(location.hash === '#tuto' ? 'guide' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'songs' : 'guide') : 'songs');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
