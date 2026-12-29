@@ -61,13 +61,13 @@ function ask(msg, { value = null, ok = 'OK' } = {}) {
 // ---------- Navigation ----------
 const hooks = {}; // écrans de learn.js : { enter, leave }
 const LEARN = ['lesson', 'melody', 'rhythm', 'minute', 'notes', 'lights'];
-const TITLES = { songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières', guide: 'Bienvenue' };
+const TITLES = { home: 'Populele', songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières', guide: 'Bienvenue' };
 let currentView = 'songs';
 const tabOf = (v) => (LEARN.includes(v) ? 'learn' : v === 'play' || v === 'edit' || v === 'guide' ? 'songs' : v === 'calibrate' ? 'settings' : v);
 function show(view, title) {
   for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'view-' + view;
   for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.view === tabOf(view));
-  $('#back').hidden = tabOf(view) === view;
+  $('#back').hidden = view !== 'settings' && tabOf(view) === view;
   document.body.classList.toggle('playing', view === 'play');
   if (currentView === 'play') { stopAuto(); stopListen(); }
   if (currentView === 'settings') stopWalk();
@@ -76,11 +76,13 @@ function show(view, title) {
   $('#top-title').textContent = title || TITLES[view] || 'Populele';
   window.scrollTo(0, 0);
   if (view === 'songs') { renderSongList(); uke.clear(); }
+  if (view === 'home') { renderHome(); uke.clear(); }
   if (view === 'chords') showLibChord();
   if (view === 'settings') renderSettings();
   hooks[view]?.enter?.();
 }
-$('#back').addEventListener('click', () => show(tabOf(currentView)));
+$('#back').addEventListener('click', () => show(currentView === 'settings' ? 'home' : tabOf(currentView)));
+$('#gear').addEventListener('click', () => show('settings'));
 for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => show(t.dataset.view));
 
 // ---------- Connexion ----------
@@ -129,7 +131,7 @@ $('#guide-url').textContent = appUrl;
 $('#guide-copy').addEventListener('click', async () => { if (await copyText(appUrl + gift)) $('#guide-copy').textContent = 'Adresse copiée ✓'; });
 $('#guide-connect-btn').addEventListener('click', () => doConnect(false));
 $('#guide-all').addEventListener('click', () => doConnect(true));
-$('#guide-skip').addEventListener('click', () => show('songs'));
+$('#guide-skip').addEventListener('click', () => show('home'));
 addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); else receiveSongs(); });
 $('#s-guide').addEventListener('click', () => show('guide'));
 hooks.guide = { enter() {
@@ -149,7 +151,7 @@ function diagramSVG(frets, scale = 1) {
   const max = fretted.length ? Math.max(...fretted) : 0;
   const base = max <= n ? 1 : Math.min(...fretted);
   let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
-  const stroke = '#2b2420';
+  const stroke = 'currentColor';
   if (base === 1) s += `<rect x="${left - 1}" y="${top - 4 * scale}" width="${gapX * 3 + 2}" height="${4 * scale}" fill="${stroke}"/>`;
   else s += `<text x="${left - 6 * scale}" y="${top + gapY * 0.65}" font-size="${11 * scale}" text-anchor="end" fill="${stroke}">${base}</text>`;
   for (let i = 0; i <= n; i++) s += `<line x1="${left}" x2="${left + gapX * 3}" y1="${top + i * gapY}" y2="${top + i * gapY}" stroke="${stroke}" stroke-width="1"/>`;
@@ -157,12 +159,23 @@ function diagramSVG(frets, scale = 1) {
   frets.forEach((f, i) => {
     const x = left + i * gapX;
     if (f === 0) s += `<circle cx="${x}" cy="${top - 11 * scale}" r="${4 * scale}" fill="none" stroke="${stroke}" stroke-width="1.3"/>`;
-    else if (f < 0) s += `<text x="${x}" y="${top - 7 * scale}" font-size="${11 * scale}" text-anchor="middle">×</text>`;
-    else s += `<circle cx="${x}" cy="${top + (f - base + 0.5) * gapY}" r="${6.5 * scale}" fill="#c2410c"/>`;
+    else if (f < 0) s += `<text x="${x}" y="${top - 7 * scale}" font-size="${11 * scale}" text-anchor="middle" fill="${stroke}">×</text>`;
+    else s += `<circle cx="${x}" cy="${top + (f - base + 0.5) * gapY}" r="${6.5 * scale}" fill="#ff8a3c"/>`;
   });
-  ['G', 'C', 'E', 'A'].forEach((l, i) => (s += `<text x="${left + i * gapX}" y="${top + n * gapY + 14 * scale}" font-size="${10 * scale}" text-anchor="middle" fill="#7a6e66">${l}</text>`));
+  ['G', 'C', 'E', 'A'].forEach((l, i) => (s += `<text x="${left + i * gapX}" y="${top + n * gapY + 14 * scale}" font-size="${10 * scale}" text-anchor="middle" fill="#a9a7b4">${l}</text>`));
   return s + '</svg>';
 }
+
+// ---------- Accueil ----------
+function renderHome() {
+  $('#home-songs').textContent = songs.length + ' chansons';
+  const n = store.get('lessons', []).length;
+  $('#home-learn').textContent = n ? n + (n > 1 ? ' leçons réussies' : ' leçon réussie') + ' sur 10' : 'Apprends pas à pas';
+  const last = songs.find((s) => s.id === store.get('last', ''));
+  $('#resume').hidden = !last;
+  if (last) $('#resume-title').textContent = last.title;
+}
+$('#resume').addEventListener('click', () => openSong(store.get('last', '')));
 
 // ---------- Liste ----------
 function chordsInSong(song) {
@@ -281,6 +294,7 @@ function openSong(id) {
   song = songs.find((x) => x.id === id);
   if (!song) return show('songs');
   song.bpm = song.bpm || 90; song.beats = song.beats || 4; song.transpose = song.transpose || 0;
+  store.set('last', id);
   cur = 0;
   $('#rhythm').value = song.rhythm || '';
   renderPlay();
@@ -292,9 +306,11 @@ function renderPlay() {
   const box = $('#lyrics');
   box.innerHTML = '';
   events = [];
+  let now = null, lead = '';
   for (const l of parsed.lines) {
     if (l.type === 'empty') { box.insertAdjacentHTML('beforeend', '<div class="gap"></div>'); continue; }
     if (l.type === 'label') { const d = document.createElement('div'); d.className = 'label'; d.textContent = l.text; box.appendChild(d); continue; }
+    if (now) now.sing += ' ';
     const line = document.createElement('div');
     // Accords sans paroles : une grille de cases, une par mesure
     line.className = l.segs.every((x) => x.chord && !x.text.trim()) ? 'line grid' : 'line';
@@ -318,24 +334,59 @@ function renderPlay() {
         const name = transposeName(sg.chord, song.transpose);
         ch.textContent = prettyName(name);
         const idx = events.length;
-        events.push({ name, el: ch });
+        events.push({ name, el: ch, sing: '' });
+        now = events[idx];
         ch.addEventListener('click', () => { cur = idx; lightCurrent(); resetBeat(); });
       }
+      if (now) now.sing += sg.text || ''; else lead += sg.text || '';
       seg.append(ch, tx);
       line.appendChild(seg);
     }
     box.appendChild(line);
   }
+  if (events[0]) events[0].sing = lead + events[0].sing;
+  renderRail();
   $('#tr-val').textContent = (song.transpose > 0 ? '+' : '') + song.transpose;
   $('#bpm-val').textContent = song.bpm;
   $('#beats-val').textContent = song.beats;
   renderBeatDots();
 }
+// ---------- Cascade : les accords arrivent vers soi, une colonne par corde ----------
+const GAP = 170;
+function renderRail() {
+  $('#rail').innerHTML = events.map((e, i) => {
+    const sh = shapeFor(e.name);
+    return `<div class="bar" style="bottom:${i * GAP}px"><em>${frenchChord(e.name)}</em>${(sh ? sh.frets : [0, 0, 0, 0]).map((f) => `<i class="f${Math.min(f, 5)}">${f || ''}</i>`).join('')}</div>`;
+  }).join('');
+}
+function moveRail(pos, ms, ease = 'ease-out') {
+  const r = $('#rail');
+  r.style.transition = `transform ${ms}ms ${ease}`;
+  r.style.transform = `translateY(${pos * GAP}px)`;
+}
+function setMode(m) {
+  store.set('mode', m);
+  document.body.classList.toggle('cascade', m === 'cascade');
+  for (const b of document.querySelectorAll('.seg-ctl button')) b.classList.toggle('sel', b.dataset.mode === m);
+}
+for (const b of document.querySelectorAll('.seg-ctl button')) b.addEventListener('click', () => { setMode(b.dataset.mode); if (b.dataset.mode === 'paroles') lightCurrent(); });
+setMode(store.get('mode', 'cascade'));
+let streak = 0, askedAt = 0;
+function verdict(txt) {
+  const v = $('#verdict');
+  v.textContent = txt; v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop');
+}
+function setStreak(n) { streak = n; $('#combo').hidden = !n; $('#combo b').textContent = n; }
+
 function lightCurrent() {
   if (!events.length) return;
   cur = Math.max(0, Math.min(cur, events.length - 1));
   events.forEach((e, i) => { e.el.classList.toggle('cur', i === cur); e.el.classList.toggle('done', i < cur); });
   const e = events[cur];
+  askedAt = Date.now();
+  moveRail(cur, 260);
+  [...$('#rail').children].forEach((b, i) => { b.classList.toggle('past', i < cur); b.classList.toggle('cur', i === cur); });
+  $('#sing').textContent = [e, events[cur + 1]].map((x) => (x ? x.sing.trim() : '')).join(' ').trim();
   const sh = shapeFor(e.name);
   $('#cur-name').textContent = prettyName(e.name);
   $('#cur-fr').textContent = frenchChord(e.name);
@@ -346,6 +397,7 @@ function lightCurrent() {
   $('#next-diagram').innerHTML = nsh ? diagramSVG(nsh.frets, 0.55) : '';
   if (sh) uke.showFrets(sh.frets); else uke.clear();
   ear.want(chordTarget(e.name));
+  if (document.body.classList.contains('cascade')) return;
   const r = e.el.getBoundingClientRect();
   const nowH = $('.now').getBoundingClientRect().bottom;
   if (r.top < nowH + 10 || r.bottom > window.innerHeight - 170) window.scrollBy({ top: r.top - nowH - 60, behavior: 'smooth' });
@@ -379,9 +431,11 @@ $('#accomp').addEventListener('change', (e) => store.set('accomp', e.target.chec
 
 // Le ukulélé écoute : on passe à l'accord suivant quand le bon accord est joué.
 const ear = new Listener(() => {
+  setStreak(streak + 1);
+  verdict(Date.now() - askedAt < 2500 ? 'Parfait !' : 'Bien !');
   if (cur >= events.length - 1) { stopListen(); banner('Bravo, chanson terminée !'); } else step(1);
 });
-function stopListen() { stopMic(); $('#listen').classList.remove('on'); $('#listen').textContent = 'M’attendre'; }
+function stopListen() { stopMic(); setStreak(0); $('#listen').classList.remove('on'); $('#listen').textContent = 'M’attendre'; }
 $('#listen').addEventListener('click', async () => {
   if (micOn()) { stopListen(); return; }
   stopAuto();
@@ -414,6 +468,7 @@ function tick() {
     if (c !== '-' && sh) strum(sh.frets, c === 'H');
   }
   half++;
+  moveRail(Math.min(cur + half / (song.beats * 2), events.length - 1), 30000 / song.bpm, 'linear');
 }
 function resetBeat() { half = 0; if (timer) restartTimer(); }
 function restartTimer() { if (!timer) return; clearInterval(timer); timer = setInterval(tick, 30000 / song.bpm); }
@@ -433,7 +488,7 @@ function stopAuto() {
   wakeLock = null;
   $('#auto').classList.remove('on');
   $('#auto').textContent = '▶ Auto';
-  if (song) renderBeatDots();
+  if (song) { renderBeatDots(); moveRail(cur, 200); }
 }
 $('#auto').addEventListener('click', () => (timer ? stopAuto() : startAuto()));
 
@@ -523,6 +578,6 @@ $('#reset-demo').addEventListener('click', () => {
 initLearn({ uke, show, banner, store, diagramSVG, hooks });
 if (!Populele.isSupported() && !isIOS && location.hash !== '#tuto') banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
 // Dans Safari, à chaque ouverture : c'est là qu'on tombe si on touche le lien reçu.
-show(location.hash === '#tuto' ? 'guide' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'songs' : 'guide') : 'songs');
+show(location.hash === '#tuto' ? 'guide' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'home' : 'guide') : 'home');
 receiveSongs();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

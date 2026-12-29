@@ -3,8 +3,8 @@
   "short_name": "Populele",
   "start_url": "./",
   "display": "browser",
-  "background_color": "#fbf7f0",
-  "theme_color": "#1f6f6b",
+  "background_color": "#17171a",
+  "theme_color": "#17171a",
   "lang": "fr",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

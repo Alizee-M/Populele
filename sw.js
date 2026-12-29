@@ -1,6 +1,6 @@
 // Cache hors-ligne simple : réseau d'abord, cache si pas de connexion.
 // SOURCE : écrit pour ce projet (API Service Worker standard).
-const CACHE = 'populele-v7';
+const CACHE = 'populele-v8';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
