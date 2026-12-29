@@ -3,6 +3,9 @@ import { Populele } from './ble.js';
 import { shapeFor, transposeName, parseChord, LIBRARY_ROOTS, LIBRARY_SUFFIXES, frenchRoot, prettyName } from './chords.js';
 import { parseSong } from './parser.js';
 import { DEFAULT_SONGS } from './songs-default.js';
+import { RHYTHMS } from './lessons.js';
+import { audioContext, click, strum, startMic, stopMic, micOn, Listener } from './audio.js';
+import { initLearn, arrows, chordTarget, frenchChord } from './learn.js';
 
 const $ = (s) => document.querySelector(s);
 const uke = new Populele();
@@ -28,20 +31,42 @@ function banner(msg, type = '') {
   if (msg) bannerTimer = setTimeout(() => (b.hidden = true), 7000);
 }
 
+// Fenêtre de question, à la place de confirm() et prompt() que certains navigateurs bloquent.
+// Renvoie le texte saisi (ou true sans champ), null si on annule.
+function ask(msg, { value = null, ok = 'OK' } = {}) {
+  const d = $('#ask');
+  $('#ask-msg').textContent = msg;
+  $('#ask-text').hidden = value === null;
+  $('#ask-text').value = value || '';
+  $('#ask-ok').textContent = ok;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((r) => d.addEventListener('close', () => r(d.returnValue === 'ok' ? (value === null ? true : $('#ask-text').value) : null), { once: true }));
+}
+
 // ---------- Navigation ----------
+const hooks = {}; // écrans de learn.js : { enter, leave }
+const LEARN = ['lesson', 'melody', 'rhythm', 'minute', 'notes', 'lights'];
+const TITLES = { songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières' };
 let currentView = 'songs';
+const tabOf = (v) => (LEARN.includes(v) ? 'learn' : v === 'play' || v === 'edit' ? 'songs' : v === 'calibrate' ? 'settings' : v);
 function show(view, title) {
   for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'view-' + view;
-  for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.view === view || (view === 'play' && t.dataset.view === 'songs') || (view === 'edit' && t.dataset.view === 'songs'));
+  for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.view === tabOf(view));
+  $('#back').hidden = tabOf(view) === view;
   document.body.classList.toggle('playing', view === 'play');
-  if (currentView === 'play' && view !== 'play') stopAuto();
+  if (currentView === 'play') { stopAuto(); stopListen(); }
+  if (currentView === 'settings') stopWalk();
+  hooks[currentView]?.leave?.();
   currentView = view;
-  $('#top-title').textContent = title || { songs: 'Mes chansons', chords: 'Accords', settings: 'Réglages', edit: 'Chanson' }[view] || 'Populele';
+  $('#top-title').textContent = title || TITLES[view] || 'Populele';
   window.scrollTo(0, 0);
   if (view === 'songs') { renderSongList(); uke.clear(); }
   if (view === 'chords') showLibChord();
   if (view === 'settings') renderSettings();
+  hooks[view]?.enter?.();
 }
+$('#back').addEventListener('click', () => show(tabOf(currentView)));
 for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => show(t.dataset.view));
 
 // ---------- Connexion ----------
@@ -64,7 +89,7 @@ async function doConnect(showAll) {
   try {
     await uke.connect({ showAll });
     banner('Populele connecté ✔');
-    refreshLeds();
+    if (!store.get('checked', false)) show('calibrate'); else refreshLeds();
   } catch (e) {
     if (e.name === 'NotFoundError') banner('Aucun ukulélé choisi. Vérifie qu’il est allumé, ou essaie « Voir tous les appareils » dans Réglages.');
     else banner(e.message, 'error');
@@ -75,6 +100,7 @@ $('#conn-btn').addEventListener('click', () => (uke.status === 'connected' ? sho
 function refreshLeds() {
   if (currentView === 'play') lightCurrent();
   else if (currentView === 'chords') showLibChord();
+  else hooks[currentView]?.enter?.();
 }
 
 // ---------- Schéma d'accord ----------
@@ -152,8 +178,8 @@ $('#edit-save').addEventListener('click', () => {
   saveSongs();
   openSong(editingId);
 });
-$('#edit-delete').addEventListener('click', () => {
-  if (!editingId || !confirm('Supprimer cette chanson ?')) return;
+$('#edit-delete').addEventListener('click', async () => {
+  if (!editingId || !(await ask('Supprimer cette chanson ?', { ok: 'Supprimer' }))) return;
   songs = songs.filter((x) => x.id !== editingId);
   saveSongs();
   show('songs');
@@ -166,6 +192,7 @@ function openSong(id) {
   if (!song) return show('songs');
   song.bpm = song.bpm || 90; song.beats = song.beats || 4; song.transpose = song.transpose || 0;
   cur = 0;
+  $('#rhythm').value = song.rhythm || '';
   renderPlay();
   show('play', song.title);
   lightCurrent();
@@ -220,12 +247,14 @@ function lightCurrent() {
   const e = events[cur];
   const sh = shapeFor(e.name);
   $('#cur-name').textContent = prettyName(e.name);
+  $('#cur-fr').textContent = frenchChord(e.name);
   $('#cur-diagram').innerHTML = sh ? diagramSVG(sh.frets, 0.9) : '<span class="hint">doigté inconnu</span>';
   const nx = events[cur + 1];
   const nsh = nx && shapeFor(nx.name);
   $('#next-name').textContent = nx ? prettyName(nx.name) : 'fin';
   $('#next-diagram').innerHTML = nsh ? diagramSVG(nsh.frets, 0.55) : '';
   if (sh) uke.showFrets(sh.frets); else uke.clear();
+  ear.want(chordTarget(e.name));
   const r = e.el.getBoundingClientRect();
   const nowH = $('.now').getBoundingClientRect().bottom;
   if (r.top < nowH + 10 || r.bottom > window.innerHeight - 170) window.scrollBy({ top: r.top - nowH - 60, behavior: 'smooth' });
@@ -245,36 +274,63 @@ $('#click-on').checked = !!store.get('click', false);
 $('#click-on').addEventListener('change', (e) => store.set('click', e.target.checked));
 
 // Défilement automatique + métronome
-let timer = null, beat = 0, audio = null, wakeLock = null;
+let timer = null, half = 0, wakeLock = null;
+const rhythmOf = () => RHYTHMS.find((r) => r.id === song.rhythm);
+$('#rhythm').innerHTML = '<option value="">Aucun</option>' + RHYTHMS.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+$('#rhythm').addEventListener('change', (e) => {
+  song.rhythm = e.target.value;
+  if (rhythmOf()) song.beats = rhythmOf().beats;
+  $('#beats-val').textContent = song.beats;
+  saveSongs(); renderBeatDots(); resetBeat();
+});
+$('#accomp').checked = !!store.get('accomp', false);
+$('#accomp').addEventListener('change', (e) => store.set('accomp', e.target.checked));
+
+// Le ukulélé écoute : on passe à l'accord suivant quand le bon accord est joué.
+const ear = new Listener(() => {
+  if (cur >= events.length - 1) { stopListen(); banner('Bravo, chanson terminée !'); } else step(1);
+});
+function stopListen() { stopMic(); $('#listen').classList.remove('on'); $('#listen').textContent = 'M’attendre'; }
+$('#listen').addEventListener('click', async () => {
+  if (micOn()) { stopListen(); return; }
+  stopAuto();
+  try {
+    if (!(await startMic((f) => ear.frame(f)))) return;
+    $('#listen').classList.add('on'); $('#listen').textContent = 'J’écoute';
+    keepAwake(); ear.want(null); lightCurrent();
+  } catch (e) { banner(e.message, 'error'); }
+});
+async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { wakeLock = null; } }
 function renderBeatDots() {
   const d = $('#beat-dots');
-  d.innerHTML = timer ? '<span></span>'.repeat(song.beats) : '';
+  const r = rhythmOf();
+  d.className = 'beat-dots' + (r ? ' arrows' : '');
+  d.innerHTML = r ? arrows(r) : timer ? '<span></span>'.repeat(song.beats) : '';
 }
+// Un appel par croche (demi-temps).
 function tick() {
-  const dots = $('#beat-dots').children;
-  if (beat >= song.beats) {
-    beat = 0;
+  if (half >= song.beats * 2) {
+    half = 0;
     if (cur >= events.length - 1) { stopAuto(); return; }
     step(1);
   }
-  [...dots].forEach((x, i) => x.classList.toggle('on', i === beat));
-  if ($('#click-on').checked && audio) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = beat === 0 ? 1200 : 800;
-    g.gain.setValueAtTime(0.25, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.06);
-    o.connect(g).connect(audio.destination);
-    o.start(); o.stop(audio.currentTime + 0.07);
+  const r = rhythmOf(), on = half % 2 === 0, dots = [...$('#beat-dots').children];
+  if (r) dots.forEach((x, i) => x.classList.toggle('on', i === half % r.p.length));
+  else if (on) dots.forEach((x, i) => x.classList.toggle('on', i === half / 2));
+  if (on && $('#click-on').checked) click(half === 0);
+  if ($('#accomp').checked && events[cur]) {
+    const c = r ? r.p[half % r.p.length] : on ? 'B' : '-', sh = shapeFor(events[cur].name);
+    if (c !== '-' && sh) strum(sh.frets, c === 'H');
   }
-  beat++;
+  half++;
 }
-function resetBeat() { beat = 0; if (timer) restartTimer(); }
-function restartTimer() { if (!timer) return; clearInterval(timer); timer = setInterval(tick, 60000 / song.bpm); }
-async function startAuto() {
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
-  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { wakeLock = null; }
-  beat = 0;
-  timer = setInterval(tick, 60000 / song.bpm);
+function resetBeat() { half = 0; if (timer) restartTimer(); }
+function restartTimer() { if (!timer) return; clearInterval(timer); timer = setInterval(tick, 30000 / song.bpm); }
+function startAuto() {
+  stopListen(); audioContext(); keepAwake();
+  if (cur >= events.length - 1) { cur = 0; lightCurrent(); }
+  half = 0;
+  timer = setInterval(tick, 30000 / song.bpm);
   renderBeatDots();
   tick();
   $('#auto').classList.add('on');
@@ -319,6 +375,7 @@ function showLibChord() {
   $('#lib-diagram').innerHTML = sh ? diagramSVG(sh.frets, 1.25) : '';
   if (sh) uke.showFrets(sh.frets);
 }
+$('#lib-hear').addEventListener('click', () => strum(shapeFor(libRoot + libSuffix).frets));
 renderPickers();
 
 // ---------- Réglages ----------
@@ -351,12 +408,12 @@ $('#rev-strings').addEventListener('change', (e) => { uke.settings.reverseString
 $('#rev-frets').addEventListener('change', (e) => { uke.settings.reverseFrets = e.target.checked; saveSettings(); uke.showFrets(shapeFor('C').frets); });
 
 async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch (e) { prompt('Copie ce texte :', t); return false; }
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { ask('Copie ce texte :', { value: t }); return false; }
 }
 $('#copy-log').addEventListener('click', async () => { if (await copyText(uke.log.join('\n'))) banner('Journal copié'); });
 $('#export').addEventListener('click', async () => { if (await copyText(JSON.stringify(songs))) banner('Chansons copiées : colle-les dans une note ou un e-mail pour les garder.'); });
-$('#import').addEventListener('click', () => {
-  const t = prompt('Colle ici la sauvegarde de tes chansons :');
+$('#import').addEventListener('click', async () => {
+  const t = await ask('Colle ici la sauvegarde de tes chansons :', { value: '' });
   if (!t) return;
   try {
     const list = JSON.parse(t);
@@ -374,6 +431,7 @@ $('#reset-demo').addEventListener('click', () => {
 });
 
 // ---------- Démarrage ----------
+initLearn({ uke, show, banner, store, diagramSVG, hooks });
 if (!Populele.isSupported()) banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
 show('songs');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

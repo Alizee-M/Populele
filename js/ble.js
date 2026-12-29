@@ -142,15 +142,16 @@ export class Populele extends EventTarget {
   // Convertit des positions musicales (corde, case) en LEDs selon le calibrage.
   // frets : tableau [G, C, E, A] de numéros de case (0 = corde à vide, -1 = non jouée)
   ledsForFrets(frets) {
+    return this.mapLeds(frets.map((f, s) => ({ string: s, led: f - 1 })).filter((l) => l.led >= 0));
+  }
+
+  // Applique le calibrage à des lumières données par leur vraie place sur le manche.
+  mapLeds(leds) {
     const { fretOffset, reverseStrings, reverseFrets } = this.settings;
-    const leds = [];
-    frets.forEach((f, s) => {
-      if (f == null || f <= 0) return;
-      let led = f - 1 + fretOffset;
-      if (reverseFrets) led = NB_FRETS - 1 - led;
-      leds.push({ string: reverseStrings ? 3 - s : s, led });
-    });
-    return leds;
+    return leds.map(({ string, led }) => ({
+      string: reverseStrings ? 3 - string : string,
+      led: reverseFrets ? NB_FRETS - 1 - (led + fretOffset) : led + fretOffset,
+    }));
   }
 
   showFrets(frets) { return this.showLeds(this.ledsForFrets(frets)); }
@@ -163,7 +164,8 @@ export class Populele extends EventTarget {
 
   clear() { this.showLeds([]); }
 
-  // On n'envoie que la dernière trame demandée pour ne pas saturer la liaison.
+  // On n'envoie que la dernière trame demandée, moins de 10 fois par seconde :
+  // au-delà, la liaison devient instable (constaté par le projet Hackulele).
   _queue(frame) {
     this._pending = frame;
     if (!this._writing) this._flush();
@@ -184,7 +186,7 @@ export class Populele extends EventTarget {
       } catch (e) {
         this._log('Erreur écriture : ' + e.message);
       }
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 110));
     }
     this._writing = false;
   }

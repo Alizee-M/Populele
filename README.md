@@ -16,8 +16,14 @@ Safari et Chrome sur iPhone ne donnent pas accès au Bluetooth aux sites web. Il
 3. Allumer le Populele (appui long 4–5 s sur le bouton).
 4. Dans Bluefy, ouvrir l'adresse ci-dessus, puis toucher **Connecter** et choisir le ukulélé.
    Si la liste est vide : Réglages › **Voir tous les appareils**.
-5. Premier essai : Réglages › **Accord de Do (C)**. Seule la 3ᵉ case de la corde de La (la plus aiguë, en bas)
-   doit s'allumer. Si ce n'est pas le cas, ajuster le **Calibrage**.
+5. À la première connexion, une seule lumière s'allume : toucher la même case à l'écran, et l'app règle le sens des
+   cordes et des cases toute seule. À refaire si besoin dans Réglages › **Vérifier les lumières pas à pas**.
+6. Pour revenir facilement à l'app, l'ajouter aux favoris de Bluefy.
+
+Autre possibilité, pas encore essayée avec ce projet : l'extension gratuite [beacio](https://beacio.com/) ajoute le
+Bluetooth à Safari (iOS 18 ou plus récent). La page doit rester dans un onglet Safari normal.
+
+Tout marche aussi sans micro : un bouton permet toujours d'avancer à la main.
 
 Sur Android, l'app marche directement dans Chrome.
 
@@ -30,8 +36,14 @@ Sur Android, l'app marche directement dans Chrome.
 - **Lecture** : l'accord en cours s'allume sur le manche, avec le schéma à l'écran et l'accord suivant.
   Bouton « Suivant », ou défilement **Auto** au tempo choisi (avec bip de métronome en option).
   Changement de tonalité (transposition) et toucher un accord dans les paroles pour y sauter.
+- **M'attendre** (dans une chanson) : le micro écoute, et la chanson avance quand le bon accord est joué.
+- **Rythme** (dans une chanson) : flèches bas/haut pendant le défilement Auto, avec accompagnement joué par l'app.
+- **Apprendre** : 10 leçons (toutes ouvertes, dans l'ordre qu'on veut), 7 mélodies note par note, 5 rythmes,
+  deux jeux (*Une minute chrono*, *Trouve la note*), et les **Lumières** (animations, dessin, message défilant,
+  réaction au son).
+- **Accordeur** : au micro, ou à l'oreille avec les notes de référence.
 - **Accords** : bibliothèque des 12 notes × 12 types d'accords, allumés sur le manche.
-- **Réglages** : connexion, tests des LEDs, calibrage, sauvegarde/restauration des chansons, journal Bluetooth.
+- **Réglages** : connexion, assistant de vérification des lumières, tests des LEDs, calibrage, sauvegarde/restauration des chansons, journal Bluetooth.
 
 Les chansons sont enregistrées dans le navigateur du téléphone (pensez à faire « Sauvegarder » de temps en temps).
 
@@ -44,7 +56,9 @@ Les chansons sont enregistrées dans le navigateur du téléphone (pensez à fai
 | Web Bluetooth | [Spécification W3C Web Bluetooth](https://webbluetoothcg.github.io/web-bluetooth/) | API utilisée dans `js/ble.js` |
 | Bluefy | [Bluefy – Web BLE Browser](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055) (App Store) | Navigateur conseillé sur iPhone (non inclus) |
 | Doigtés d'accords | Positions usuelles du ukulélé + algorithme de recherche écrit pour ce projet | `js/chords.js`, vérifiés par `tests/run.mjs` |
-| Chansons d'exemple | Comptines traditionnelles françaises, domaine public ; accords écrits pour ce projet | `js/songs-default.js` |
+| Écoute au micro et sons | Méthode de McLeod (hauteur), chroma par transformée de Fourier (accords), Karplus-Strong (cordes pincées) : algorithmes publics, réimplémentés | `js/audio.js`, vérifiés sur des sons de synthèse par `tests/run.mjs` |
+| Leçons, rythmes, mélodies | Textes écrits pour ce projet ; airs du domaine public | `js/lessons.js` |
+| Chansons d'exemple | Chansons traditionnelles, domaine public ; accords écrits pour ce projet | `js/songs-default.js` |
 
 Tout le reste du code (interface, parseur, métronome) a été écrit pour ce projet.
 
@@ -61,11 +75,15 @@ Fichiers :
 - `js/ble.js` – connexion Bluetooth et construction des trames LED
 - `js/chords.js` – reconnaissance des noms d'accords et doigtés
 - `js/parser.js` – lecture des chansons collées
-- `js/app.js` – interface
+- `js/audio.js` – micro, accordeur, reconnaissance des accords, sons
+- `js/lessons.js` – leçons, rythmes, mélodies, lettres lumineuses
+- `js/learn.js` – écrans Apprendre, Accordeur, Lumières, assistant de réglage
+- `js/app.js` – chansons, accords, réglages, navigation
 - `sw.js` – cache hors-ligne
 
 ## Limites connues
 
+- Micro testé seulement avec des sons de synthèse : sur un vrai ukulélé, surtout dans le bruit, il peut se tromper.
 - Testé uniquement avec un faux appareil Bluetooth : le premier essai sur le vrai Populele peut demander un
   ajustement du calibrage. En cas de souci de connexion, copier le **journal Bluetooth** (Réglages) et l'ouvrir en issue.
 - Les LEDs ne gèrent que allumé/éteint (pas de luminosité) via Bluetooth.

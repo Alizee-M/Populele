@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f6f6b">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Populele – mes chansons</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
+    <button id="back" class="back" aria-label="Retour" hidden>‹</button>
     <h1 id="top-title">Mes chansons</h1>
     <button id="conn-btn" class="conn conn-disconnected" aria-live="polite">
       <span class="dot"></span><span id="conn-label">Connecter</span>
@@ -54,7 +54,7 @@ ou bien :
     <section id="view-play" class="view" hidden>
       <div class="now">
         <div class="now-main">
-          <div id="cur-name" class="cur-name">–</div>
+          <div><div id="cur-name" class="cur-name">–</div><div id="cur-fr" class="cur-fr"></div></div>
           <div id="cur-diagram" class="diagram"></div>
         </div>
         <div class="now-next">
@@ -83,13 +83,16 @@ ou bien :
           <span id="beats-val">4</span>
           <button id="beats-up" class="btn small">+</button>
         </div>
+        <label class="tool-group"><span>Rythme</span><select id="rhythm"></select></label>
+        <label class="tool-group"><input id="accomp" type="checkbox"> Jouer l'accompagnement (Auto)</label>
         <label class="tool-group"><input id="click-on" type="checkbox"> Bip du métronome</label>
         <button id="play-edit" class="btn small">Modifier la chanson</button>
       </div>
       <div class="play-bar">
         <button id="prev" class="btn big" aria-label="Accord précédent">◀</button>
         <button id="auto" class="btn big auto">▶ Auto</button>
-        <button id="next" class="btn big primary" aria-label="Accord suivant">Suivant ▶</button>
+        <button id="listen" class="btn big">M’attendre</button>
+        <button id="next" class="btn big primary" aria-label="Accord suivant">▶</button>
       </div>
       <div id="beat-dots" class="beat-dots"></div>
     </section>
@@ -100,9 +103,104 @@ ou bien :
       <div class="chord-big">
         <div id="lib-name" class="cur-name">C</div>
         <div id="lib-diagram" class="diagram"></div>
+        <button id="lib-hear" class="btn">Écouter</button>
       </div>
       <div id="root-picker" class="picker"></div>
       <div id="suffix-picker" class="picker"></div>
+    </section>
+
+    <section id="view-tuner" class="view" hidden>
+      <div class="tuner">
+        <div id="tune-note" class="cur-name">–</div>
+        <div class="gauge"><i></i><div id="needle"></div></div>
+        <p id="tune-msg" aria-live="polite"></p>
+      </div>
+      <div id="tune-strings" class="four"></div>
+      <button id="tune-mic" class="btn primary wide mic" data-off="🎤 Accorder avec le micro" data-on="🎤 J’écoute (arrêter)">🎤 Accorder avec le micro</button>
+      <p class="hint">Les cordes sont dans l'ordre, de haut en bas quand tu joues. Touche une corde pour entendre sa note et ne régler que celle-là.</p>
+      <label class="check"><input id="low-g" type="checkbox"> Ma corde de Sol est grave (rare)</label>
+    </section>
+
+    <section id="view-learn" class="view" hidden>
+      <div class="progress"><div id="lesson-bar"></div></div>
+      <p id="lesson-count" class="hint"></p>
+      <ul id="lesson-list" class="lessons"></ul>
+      <h2>S'entraîner</h2>
+      <div class="cards">
+        <button data-go="melody"><b>Mélodies</b>Note par note, sur le manche</button>
+        <button data-go="rhythm"><b>Rythmes</b>Bas, haut, au bon moment</button>
+        <button data-go="minute"><b>Une minute chrono</b>Changer d'accord vite</button>
+        <button data-go="notes"><b>Trouve la note</b>Connaître le manche</button>
+        <button data-go="lights"><b>Lumières</b>Dessins et messages</button>
+      </div>
+    </section>
+
+    <section id="view-lesson" class="view" hidden>
+      <div id="lesson-run">
+        <p id="lesson-text"></p>
+        <div class="chord-big"><div id="lesson-name" class="cur-name"></div><div id="lesson-diagram" class="diagram"></div></div>
+        <div id="lesson-dots" class="dots"></div>
+        <button id="lesson-ok" class="btn primary wide">C'est joué ✓</button>
+        <div class="row"><button id="lesson-hear" class="btn">Écouter</button><button id="lesson-mic" class="btn mic" data-off="🎤 Écoute-moi" data-on="🎤 J’écoute">🎤 Écoute-moi</button></div>
+        <p class="tip"><b>Astuce.</b> <span id="lesson-tip"></span></p>
+      </div>
+      <div id="lesson-end" class="end" hidden>
+        <div class="cur-name">Bravo !</div>
+        <p>Leçon terminée.</p>
+        <button id="lesson-next" class="btn primary wide">Leçon suivante</button>
+        <button id="lesson-again" class="btn wide">Recommencer</button>
+      </div>
+    </section>
+
+    <section id="view-melody" class="view" hidden>
+      <div id="mel-list" class="picker"></div>
+      <p id="mel-help" class="big-line" aria-live="polite"></p>
+      <div id="mel-board"></div>
+      <div id="mel-notes" class="notes"></div>
+      <div class="row"><button id="mel-play" class="btn">▶ Écouter</button><button id="mel-mic" class="btn mic" data-off="🎤 M’attendre" data-on="🎤 J’écoute">🎤 M’attendre</button></div>
+      <button id="mel-next" class="btn primary wide">Note suivante</button>
+    </section>
+
+    <section id="view-rhythm" class="view" hidden>
+      <div id="rh-list" class="picker"></div>
+      <div id="rh-chord" class="cur-name center"></div>
+      <div id="rh-arrows" class="arrows-big"></div>
+      <p id="rh-hint" class="center"></p>
+      <div class="tool-group"><span>Tempo</span><button id="rh-down" class="btn small" aria-label="Moins vite">−</button><span id="rh-bpm">70</span><button id="rh-up" class="btn small" aria-label="Plus vite">+</button></div>
+      <button id="rh-play" class="btn primary wide">▶ Démarrer</button>
+    </section>
+
+    <section id="view-minute" class="view" hidden>
+      <p>Alterne entre deux accords, le plus de fois possible en une minute.</p>
+      <div id="g-pairs" class="picker"></div>
+      <div class="chord-big"><div id="g-name" class="cur-name"></div><div id="g-diagram" class="diagram"></div></div>
+      <div class="stats"><div><b id="g-score">0</b>accords</div><div><b id="g-left">60 s</b>restant</div><div><b id="g-best">0</b>record</div></div>
+      <button id="g-start" class="btn primary wide">Démarrer</button>
+      <button id="g-tap" class="btn primary wide" hidden>Joué, au suivant !</button>
+      <button id="g-mic" class="btn wide mic" data-off="🎤 Compter avec le micro" data-on="🎤 J’écoute">🎤 Compter avec le micro</button>
+    </section>
+
+    <section id="view-notes" class="view" hidden>
+      <p id="n-ask" class="big-line" aria-live="polite"></p>
+      <p id="n-score" class="hint" aria-live="polite"></p>
+      <div id="n-board"></div>
+      <p class="hint">Fais glisser le manche pour voir les autres cases.</p>
+    </section>
+
+    <section id="view-lights" class="view" hidden>
+      <div id="l-anims" class="cards small"><button data-a="wave">Vague</button><button data-a="chase">Va-et-vient</button><button data-a="rain">Pluie</button><button data-a="heart">Cœur</button></div>
+      <button id="l-sound" class="btn wide mic" data-off="🎤 Réagir à ma musique" data-on="🎤 J’écoute (arrêter)">🎤 Réagir à ma musique</button>
+      <h2>Message sur le manche</h2>
+      <div class="row"><input id="l-text" class="search" maxlength="60" aria-label="Message"><button id="l-scroll" class="btn primary">Afficher</button></div>
+      <h2>Dessiner</h2>
+      <div id="l-board"></div>
+      <button id="l-clear" class="btn wide">Tout effacer</button>
+    </section>
+
+    <section id="view-calibrate" class="view" hidden>
+      <p class="big-line">Regarde ton ukulélé : une seule lumière est allumée. Touche ici la même case.</p>
+      <div id="cal-board"></div>
+      <p class="hint">En haut, la corde la plus proche de ton visage quand tu joues. La case 1 est tout près des clés. Fais glisser le manche si besoin.</p>
     </section>
 
     <!-- Réglages -->
@@ -124,6 +222,7 @@ ou bien :
       </div>
 
       <h2>Calibrage</h2>
+      <button id="s-cal" class="btn primary wide">Vérifier les lumières pas à pas</button>
       <p class="hint">Avec « Accord de Do », seule la <b>3e case de la corde du bas (La)</b> doit s'allumer. Sinon, ajuste ici.</p>
       <div class="tool-group">
         <span>Décalage des cases</span>
@@ -155,9 +254,19 @@ ou bien :
 
   <nav class="tabbar">
     <button data-view="songs" class="tab active">🎵<span>Chansons</span></button>
+    <button data-view="learn" class="tab">🎓<span>Apprendre</span></button>
+    <button data-view="tuner" class="tab">🎯<span>Accordeur</span></button>
     <button data-view="chords" class="tab">🎸<span>Accords</span></button>
     <button data-view="settings" class="tab">⚙️<span>Réglages</span></button>
   </nav>
+
+  <dialog id="ask">
+    <form method="dialog">
+      <p id="ask-msg"></p>
+      <textarea id="ask-text" rows="6"></textarea>
+      <div class="row"><button class="btn" value="">Annuler</button><button id="ask-ok" class="btn primary" value="ok">OK</button></div>
+    </form>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

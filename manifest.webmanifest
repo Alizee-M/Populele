@@ -2,7 +2,7 @@
   "name": "Populele – mes chansons",
   "short_name": "Populele",
   "start_url": "./",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#fbf7f0",
   "theme_color": "#1f6f6b",
   "lang": "fr",
