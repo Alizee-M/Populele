@@ -24,6 +24,7 @@
   <main>
     <!-- Tuto : affiché d'office sur iPhone hors de Bluefy, puis avant la première connexion -->
     <section id="view-guide" class="view guide" hidden>
+      <p id="guide-gift" class="tip" hidden><b>On t'a envoyé des chansons !</b> Elles s'ajouteront quand tu ouvriras l'app dans Bluefy, à l'étape 2.</p>
       <div id="guide-install">
         <h2 class="part">D'abord, dans Safari</h2>
         <p class="lead">Pour allumer les lumières du ukulélé, l'iPhone a besoin d'une petite app gratuite : <b>Bluefy</b>. Tu l'installes une seule fois.</p>
@@ -63,14 +64,17 @@
     <!-- Liste des chansons -->
     <section id="view-songs" class="view">
       <input id="song-search" class="search" type="search" placeholder="Chercher une chanson…">
-      <ul id="song-list" class="song-list"></ul>
       <button id="add-song" class="btn primary wide">+ Ajouter une chanson</button>
+      <div id="song-cats" class="chips"></div>
+      <ul id="song-list" class="song-list"></ul>
     </section>
 
     <!-- Édition -->
     <section id="view-edit" class="view" hidden>
+      <p id="edit-help" class="tip">Écris le titre, touche « Chercher les accords », copie la chanson sur le site, puis reviens toucher « Coller ». Elle reste sur ce téléphone.</p>
       <label class="field">Titre<input id="edit-title" type="text"></label>
       <label class="field">Artiste<input id="edit-artist" type="text"></label>
+      <div class="row"><a id="find-web" class="btn" target="_blank" rel="noopener" href="#">Chercher les accords</a><button id="paste" class="btn primary">Coller</button></div>
       <label class="field">Accords et paroles
         <textarea id="edit-text" rows="14" spellcheck="false" placeholder="Colle ici les accords et paroles copiés sur un site, par exemple :
 
@@ -124,6 +128,7 @@ ou bien :
         <label class="tool-group"><span>Rythme</span><select id="rhythm"></select></label>
         <label class="tool-group"><input id="accomp" type="checkbox"> Jouer l'accompagnement (Auto)</label>
         <label class="tool-group"><input id="click-on" type="checkbox"> Bip du métronome</label>
+        <button id="play-send" class="btn small">Envoyer la chanson</button>
         <button id="play-edit" class="btn small">Modifier la chanson</button>
       </div>
       <div class="play-bar">
@@ -276,9 +281,10 @@ ou bien :
 
       <h2>Mes chansons</h2>
       <div class="row wrap">
+        <button id="send-all" class="btn primary">Envoyer mes ajouts</button>
         <button id="export" class="btn">Sauvegarder (copier)</button>
         <button id="import" class="btn">Restaurer (coller)</button>
-        <button id="reset-demo" class="btn">Remettre les exemples</button>
+        <button id="reset-demo" class="btn">Remettre les chansons supprimées</button>
       </div>
 
       <h2>Journal Bluetooth</h2>

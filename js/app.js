@@ -2,7 +2,8 @@
 import { Populele } from './ble.js';
 import { shapeFor, transposeName, parseChord, LIBRARY_ROOTS, LIBRARY_SUFFIXES, frenchRoot, prettyName } from './chords.js';
 import { parseSong } from './parser.js';
-import { DEFAULT_SONGS } from './songs-default.js';
+import { CATALOG, CATEGORIES } from './catalog.js';
+import { packSongs, unpackSongs, mergeSongs } from './share.js';
 import { RHYTHMS } from './lessons.js';
 import { audioContext, click, strum, startMic, stopMic, micOn, Listener } from './audio.js';
 import { initLearn, arrows, chordTarget, frenchChord } from './learn.js';
@@ -15,8 +16,21 @@ const store = {
   get(key, def) { try { const v = localStorage.getItem('populele.' + key); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(key, val) { try { localStorage.setItem('populele.' + key, JSON.stringify(val)); } catch (e) { /* stockage indisponible */ } },
 };
-let songs = store.get('songs', null) || DEFAULT_SONGS.map((s) => ({ ...s }));
-const saveSongs = () => store.set('songs', songs);
+// Le catalogue vient de l'app ; on n'enregistre que les chansons ajoutées ou modifiées ici.
+const KEEP = ['title', 'artist', 'text', 'bpm', 'beats', 'rhythm', 'transpose'];
+const base = new Map(CATALOG.map((s) => [s.id, s]));
+const OLD_DEMOS = {"demo-clair-lune":267,"demo-frere-jacques":224,"demo-claire-fontaine":385,"demo-avignon":191,"demo-souris":221,"demo-saints":161,"demo-amazing":148}; // longueur des textes de la première version, à remplacer
+let hidden = store.get('hidden', []);
+function loadSongs() {
+  const saved = new Map(store.get('songs', []).filter((s) => OLD_DEMOS[s.id] !== s.text.length).map((s) => [s.id, s]));
+  const list = CATALOG.filter((s) => !hidden.includes(s.id) || saved.has(s.id)).map((s) => ({ ...s, ...saved.get(s.id), cat: s.cat }));
+  for (const s of saved.values()) if (!base.has(s.id)) list.push({ ...s });
+  return list;
+}
+let songs = loadSongs();
+const isMine = (s) => { const b = base.get(s.id); return !b || KEEP.some((k) => (s[k] || '') !== (b[k] || '')); };
+const saveSongs = () => store.set('songs', songs.filter(isMine));
+const newId = () => 's' + Date.now() + Math.random().toString(36).slice(2, 6);
 Object.assign(uke.settings, store.get('settings', {}));
 const saveSettings = () => store.set('settings', uke.settings);
 
@@ -108,13 +122,15 @@ function refreshLeds() {
 // Un iPad récent se présente comme un Mac, mais avec un écran tactile.
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const appUrl = location.origin + location.pathname;
-$('#guide-open').href = 'bluefy://open?url=' + encodeURIComponent(appUrl);
+const gift = location.hash.startsWith('#c=') ? location.hash : ''; // chansons reçues, à emporter dans Bluefy
+$('#guide-open').href = 'bluefy://open?url=' + encodeURIComponent(appUrl + gift);
+$('#guide-gift').hidden = !gift;
 $('#guide-url').textContent = appUrl;
-$('#guide-copy').addEventListener('click', async () => { if (await copyText(appUrl)) $('#guide-copy').textContent = 'Adresse copiée ✓'; });
+$('#guide-copy').addEventListener('click', async () => { if (await copyText(appUrl + gift)) $('#guide-copy').textContent = 'Adresse copiée ✓'; });
 $('#guide-connect-btn').addEventListener('click', () => doConnect(false));
 $('#guide-all').addEventListener('click', () => doConnect(true));
 $('#guide-skip').addEventListener('click', () => show('songs'));
-addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); });
+addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); else receiveSongs(); });
 $('#s-guide').addEventListener('click', () => show('guide'));
 hooks.guide = { enter() {
   // Adresse en #tuto : tout le tuto, sur n'importe quel appareil.
@@ -155,14 +171,18 @@ function chordsInSong(song) {
   for (const l of p.lines) for (const sg of l.segs || []) if (sg.chord && !set.includes(prettyName(sg.chord))) set.push(prettyName(sg.chord));
   return set;
 }
+let songCat = store.get('cat', 'all');
+$('#song-cats').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { songCat = isNaN(b.dataset.c) ? b.dataset.c : +b.dataset.c; store.set('cat', songCat); renderSongList(); } });
 function renderSongList() {
+  $('#song-cats').innerHTML = [['all', 'Toutes'], ['own', 'Mes ajouts'], [4, 'Springsteen'], [5, 'Amy Winehouse'], ...CATEGORIES.slice(0, 4).map((n, i) => [i, n])].map(([c, n]) => `<button data-c="${c}" class="${c === songCat ? 'sel' : ''}">${n}</button>`).join('');
   const q = $('#song-search').value.trim().toLowerCase();
   const ul = $('#song-list');
   ul.innerHTML = '';
   const list = songs
+    .filter((s) => q || songCat === 'all' || (songCat === 'own' ? !base.has(s.id) : s.cat === songCat))
     .filter((s) => !q || (s.title + ' ' + (s.artist || '')).toLowerCase().includes(q))
     .sort((a, b) => a.title.localeCompare(b.title, 'fr'));
-  if (!list.length) { ul.innerHTML = '<li class="empty">Aucune chanson. Ajoute-en une !</li>'; return; }
+  if (!list.length) { ul.innerHTML = `<li class="empty">${songCat === 'own' && !q ? 'Tes chansons ajoutées apparaîtront ici.' : 'Aucune chanson trouvée. Tu peux l’ajouter !'}</li>`; return; }
   for (const s of list) {
     const li = document.createElement('li');
     li.innerHTML = `<div class="t"></div><div class="a"></div><div class="c"></div>`;
@@ -184,6 +204,8 @@ function editSong(id) {
   $('#edit-artist').value = s.artist || '';
   $('#edit-text').value = s.text;
   $('#edit-delete').hidden = !id;
+  $('#edit-help').hidden = !!id;
+  webLink();
   show('edit', id ? 'Modifier' : 'Nouvelle chanson');
 }
 $('#add-song').addEventListener('click', () => editSong(null));
@@ -191,21 +213,67 @@ $('#edit-cancel').addEventListener('click', () => (editingId ? openSong(editingI
 $('#edit-save').addEventListener('click', () => {
   const text = $('#edit-text').value;
   const parsed = parseSong(text);
-  const title = $('#edit-title').value.trim() || parsed.title || 'Sans titre';
+  const title = $('#edit-title').value.trim() || parsed.title || guessTitle(text) || 'Sans titre';
   const artist = $('#edit-artist').value.trim() || parsed.artist || '';
   const nbChords = parsed.lines.reduce((n, l) => n + (l.segs || []).filter((x) => x.chord).length, 0);
   if (!nbChords) { banner('Je ne trouve aucun accord dans ce texte. Vérifie que les accords sont bien sur leur propre ligne ou entre crochets [C].', 'error'); return; }
   if (editingId) Object.assign(songs.find((x) => x.id === editingId), { title, artist, text });
-  else { editingId = 's' + Date.now(); songs.push({ id: editingId, title, artist, text, bpm: 90, beats: 4, transpose: 0 }); }
+  else { editingId = newId(); songs.push({ id: editingId, title, artist, text, bpm: 90, beats: 4, transpose: 0 }); }
   saveSongs();
   openSong(editingId);
 });
 $('#edit-delete').addEventListener('click', async () => {
   if (!editingId || !(await ask('Supprimer cette chanson ?', { ok: 'Supprimer' }))) return;
   songs = songs.filter((x) => x.id !== editingId);
+  if (base.has(editingId)) { hidden = [...new Set([...hidden, editingId])]; store.set('hidden', hidden); }
   saveSongs();
   show('songs');
 });
+
+// Titre : la première ligne, si elle vient avant tout accord.
+function guessTitle(text) {
+  const first = text.split('\n').map((l) => l.trim()).find(Boolean) || '';
+  const l = parseSong(first).lines[0];
+  if (!l || l.type !== 'lyrics' || l.segs.some((x) => x.chord) || first.length > 70) return '';
+  return first.replace(/\b(ukulele|guitar|chords?|tabs?|accords?|tablature)\b/gi, '').replace(/\s+/g, ' ').replace(/[\s\-–|:]+$/, '').trim();
+}
+$('#paste').addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t.trim()) throw new Error('vide');
+    $('#edit-text').value = t;
+    if (!$('#edit-title').value) $('#edit-title').value = parseSong(t).title || guessTitle(t);
+    banner('Collé ! Vérifie le titre, puis touche « Enregistrer ».');
+  } catch (e) { $('#edit-text').focus(); banner('Appuie longtemps dans le grand cadre, puis choisis « Coller ».'); }
+});
+$('#edit-title').addEventListener('input', webLink);
+$('#edit-artist').addEventListener('input', webLink);
+function webLink() { $('#find-web').href = 'https://www.google.com/search?q=' + encodeURIComponent(`${$('#edit-title').value} ${$('#edit-artist').value} accords ukulélé paroles`.trim()); }
+
+// ---------- Envoyer des chansons ----------
+async function sendSongs(list) {
+  if (!list.length) { banner('Tu n’as pas encore ajouté de chanson.'); return; }
+  const url = appUrl + '#c=' + (await packSongs(list));
+  const text = list.length === 1 ? `La chanson « ${list[0].title} » pour le Populele` : `${list.length} chansons pour le Populele`;
+  try { if (navigator.share) { await navigator.share({ title: 'Populele', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  if (await copyText(url)) banner('Lien copié : colle-le dans un message.');
+}
+$('#play-send').addEventListener('click', () => sendSongs([song]));
+$('#send-all').addEventListener('click', () => sendSongs(songs.filter(isMine)));
+async function receiveSongs() {
+  if (!location.hash.startsWith('#c=')) return;
+  // Dans Safari, les chansons ne suivraient pas dans Bluefy : le tuto y renvoie avec le lien complet.
+  if (isIOS && !Populele.isSupported()) return;
+  let list = [];
+  try { list = await unpackSongs(location.hash.slice(3)); } catch (e) { /* message ci-dessous */ }
+  history.replaceState(null, '', location.pathname);
+  if (!list.length) { banner('Ce lien de chansons est incomplet. Demande qu’on te le renvoie.', 'error'); return; }
+  const names = list.slice(0, 5).map((s) => '« ' + s.title + ' »').join(', ') + (list.length > 5 ? `… (${list.length} en tout)` : '');
+  if (!(await ask(`Ajouter ${names} à tes chansons ?`, { ok: 'Ajouter' }))) return;
+  const n = mergeSongs(songs, list, newId);
+  saveSongs(); songCat = 'own'; show('songs');
+  banner(n ? `${n} chanson${n > 1 ? 's ajoutées' : ' ajoutée'}.` : 'Tu les avais déjà.');
+}
 
 // ---------- Lecture ----------
 let song = null, events = [], cur = 0;
@@ -228,7 +296,8 @@ function renderPlay() {
     if (l.type === 'empty') { box.insertAdjacentHTML('beforeend', '<div class="gap"></div>'); continue; }
     if (l.type === 'label') { const d = document.createElement('div'); d.className = 'label'; d.textContent = l.text; box.appendChild(d); continue; }
     const line = document.createElement('div');
-    line.className = 'line';
+    // Accords sans paroles : une grille de cases, une par mesure
+    line.className = l.segs.every((x) => x.chord && !x.text.trim()) ? 'line grid' : 'line';
     // Le premier mot reste collé à son accord ; les mots suivants sont séparés
     // pour que la ligne puisse revenir à la ligne entre les mots.
     const pieces = [];
@@ -433,23 +502,21 @@ async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { ask('Copie ce texte :', { value: t }); return false; }
 }
 $('#copy-log').addEventListener('click', async () => { if (await copyText(uke.log.join('\n'))) banner('Journal copié'); });
-$('#export').addEventListener('click', async () => { if (await copyText(JSON.stringify(songs))) banner('Chansons copiées : colle-les dans une note ou un e-mail pour les garder.'); });
+$('#export').addEventListener('click', async () => { if (await copyText(JSON.stringify(songs.filter(isMine)))) banner('Tes chansons sont copiées : colle-les dans une note ou un e-mail pour les garder.'); });
 $('#import').addEventListener('click', async () => {
   const t = await ask('Colle ici la sauvegarde de tes chansons :', { value: '' });
   if (!t) return;
   try {
     const list = JSON.parse(t);
     if (!Array.isArray(list)) throw new Error();
-    let added = 0;
-    for (const s of list) if (s && s.text && !songs.some((x) => x.id === s.id)) { songs.push(s); added++; }
+    const added = mergeSongs(songs, list, newId);
     saveSongs();
     banner(added + ' chanson(s) restaurée(s)');
   } catch (e) { banner('Ce texte n’est pas une sauvegarde valide.', 'error'); }
 });
 $('#reset-demo').addEventListener('click', () => {
-  for (const d of DEFAULT_SONGS) if (!songs.some((x) => x.id === d.id)) songs.push({ ...d });
-  saveSongs();
-  banner('Exemples remis');
+  saveSongs(); hidden = []; store.set('hidden', hidden); songs = loadSongs();
+  banner('Toutes les chansons de l’app sont de retour.');
 });
 
 // ---------- Démarrage ----------
@@ -457,4 +524,5 @@ initLearn({ uke, show, banner, store, diagramSVG, hooks });
 if (!Populele.isSupported() && !isIOS && location.hash !== '#tuto') banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
 // Dans Safari, à chaque ouverture : c'est là qu'on tombe si on touche le lien reçu.
 show(location.hash === '#tuto' ? 'guide' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'songs' : 'guide') : 'songs');
+receiveSongs();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -134,5 +134,24 @@ for (const reverseStrings of [false, true]) for (const reverseFrets of [false, t
   ok(u.status === 'connected' && sent.length === 1 && sent[0][10] === 0x20, 'connexion par le service ffa0');
 }
 
+// Catalogue et envoi de chansons
+import { CATALOG } from '../js/catalog.js';
+import { packSongs, unpackSongs, mergeSongs } from '../js/share.js';
+ok(new Set(CATALOG.map((s) => s.id)).size === CATALOG.length, 'identifiants du catalogue');
+for (const s of CATALOG) {
+  const ch = parseSong(s.text).lines.flatMap((l) => (l.segs || []).map((x) => x.chord).filter(Boolean));
+  ok(ch.length > 5 && ch.every((c) => shapeFor(c)) && RHYTHMS.some((r) => r.id === s.rhythm && r.beats % s.beats === 0), 'catalogue ' + s.id);
+  if (s.cat > 3) ok(parseSong(s.text).lines.every((l) => l.type !== 'lyrics' || l.segs.every((x) => x.chord && !x.text.trim())), 'grille sans paroles ' + s.id);
+}
+{
+  const two = CATALOG.slice(0, 2), back = await unpackSongs(await packSongs(two));
+  ok(back.length === 2 && back[1].text === two[1].text, 'lien aller-retour');
+  const mine = [{ id: 'a', title: back[0].title, text: back[0].text, bpm: 50 }]; let k = 0;
+  ok(mergeSongs(mine, back, () => 'n' + k++) === 1 && mine.length === 2 && mine[0].bpm === 50, 'ajout sans écraser');
+  ok(mergeSongs(mine, [null, 3, { text: 5 }], () => 'x') === 0, 'lien abîmé');
+  const tab = parseSong('Titre\ne|--3--|\nC   G\nla la');
+  ok(tab.lines.length === 2, 'tablature ignorée');
+}
+
 console.log(fail ? fail + ' échec(s)' : 'Tous les tests passent');
 process.exit(fail ? 1 : 0);

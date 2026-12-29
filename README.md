@@ -85,7 +85,8 @@ Mise à jour : dans la stack, « Pull and redeploy ».
 | Doigtés d'accords | Positions usuelles du ukulélé + algorithme de recherche écrit pour ce projet | `js/chords.js`, vérifiés par `tests/run.mjs` |
 | Écoute au micro et sons | Méthode de McLeod (hauteur), chroma par transformée de Fourier (accords), Karplus-Strong (cordes pincées) : algorithmes publics, réimplémentés | `js/audio.js`, vérifiés sur des sons de synthèse par `tests/run.mjs` |
 | Leçons, rythmes, mélodies | Textes écrits pour ce projet ; airs du domaine public | `js/lessons.js` |
-| Chansons d'exemple | Chansons traditionnelles, domaine public ; accords écrits pour ce projet | `js/songs-default.js` |
+| Catalogue de chansons | Airs et paroles du domaine public ; accords simplifiés écrits pour ce projet | `js/catalog.js` |
+| Grilles d'accords Springsteen et Winehouse | Suites d'accords relevées sur ukutabs.com et ukulele-tabs.com, simplifiées et transposées, **sans paroles** (elles sont protégées, et ce dépôt est public) | `js/catalog.js` |
 
 Tout le reste du code (interface, parseur, métronome) a été écrit pour ce projet.
 
@@ -105,6 +106,8 @@ Fichiers :
 - `js/audio.js` – micro, accordeur, reconnaissance des accords, sons
 - `js/lessons.js` – leçons, rythmes, mélodies, lettres lumineuses
 - `js/learn.js` – écrans Apprendre, Accordeur, Lumières, assistant de réglage
+- `js/catalog.js` – chansons fournies
+- `js/share.js` – envoi de chansons par lien
 - `js/app.js` – chansons, accords, réglages, navigation
 - `sw.js` – cache hors-ligne
 

@@ -73,6 +73,7 @@ export function parseSong(text) {
   for (let i = 0; i < raw.length; i++) {
     const line = raw[i];
     const t = line.trim();
+    if (/^[eEBGDAC]?\s*\|[-\d]/.test(t) && /--/.test(t)) continue; // tablature de guitare
     if (!t) { song.lines.push({ type: 'empty' }); continue; }
 
     const dir = t.match(/^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i);

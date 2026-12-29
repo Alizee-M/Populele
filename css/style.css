@@ -204,3 +204,15 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .mini i { height: 54px; border-right: 2px solid #b9a48f; display: grid; place-items: center; background: linear-gradient(#0000 47%, #d9cbbb 47%, #d9cbbb 53%, #0000 53%); }
 .mini i.on::after { content: ''; width: 26px; height: 26px; border-radius: 50%; background: #ff5a3c; box-shadow: 0 0 0 5px #ff5a3c55; }
 .guide .part { font-size: 1.4rem; margin: 1.2rem 0 .3rem; }
+
+/* Catalogue et grilles */
+.chips { display: flex; gap: .4rem; overflow-x: auto; margin: .8rem -1rem; padding: 3px 1rem; scrollbar-width: none; }
+.chips button { flex: none; min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: .95rem; font-weight: 600; }
+.chips .sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+#edit-text { min-height: 12rem; }
+#find-web { flex: 1; }
+.lyrics .line.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-bottom: .4rem; }
+.lyrics .grid .seg { display: block; }
+.lyrics .grid .tx { display: none; }
+.lyrics .grid .ch { display: grid; place-items: center; min-height: 3rem; font-size: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.lyrics .grid .ch.cur { background: var(--hl); }
