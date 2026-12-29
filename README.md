@@ -1,6 +1,6 @@
 # Populele – mes chansons
 
-Petite application web pour le **Populele 1** (ukulélé connecté à 72 LEDs), qui remplace l'app PopuMusic.
+Petite application web pour le **Populele 1** (18 cases, 72 LEDs) et le **Populele 2** (14 cases, 56 LEDs), qui remplace l'app PopuMusic.
 Elle permet de jouer **n'importe quelle chanson** : on colle les accords et paroles copiés depuis un site, et les
 doigtés s'allument sur le manche au fil de la chanson.
 
@@ -13,10 +13,10 @@ Safari et Chrome sur iPhone ne donnent pas accès au Bluetooth aux sites web. Il
 
 1. Installer **Bluefy – Web BLE Browser** depuis l'App Store.
 2. Fermer complètement l'app PopuMusic (sinon elle garde la connexion).
-3. Allumer le Populele (appui long 4–5 s sur le bouton).
+3. Allumer le Populele (1 : appui long 4–5 s sur le bouton ; 2 : bouton au dos).
 4. Dans Bluefy, ouvrir l'adresse ci-dessus, puis toucher **Connecter** et choisir le ukulélé.
    Si la liste est vide : Réglages › **Voir tous les appareils**.
-5. À la première connexion, une seule lumière s'allume : toucher la même case à l'écran, et l'app règle le sens des
+5. À la première connexion, choisir le modèle. Une seule lumière s'allume ensuite : toucher la même case à l'écran, et l'app règle le sens des
    cordes et des cases toute seule. À refaire si besoin dans Réglages › **Vérifier les lumières pas à pas**.
 6. Pour revenir facilement à l'app, l'ajouter aux favoris de Bluefy.
 
@@ -52,6 +52,7 @@ Les chansons sont enregistrées dans le navigateur du téléphone (pensez à fai
 | Élément | Source | Utilisation |
 |---|---|---|
 | Protocole Bluetooth des LEDs (trame `F1` + 4×3 octets + 6 octets, caractéristique `0000dc86-…`, ordre des cordes G C E A, puce Dialog DA14580 / service `fef5`) | [serdrad0x/Hackulele](https://github.com/serdrad0x/Hackulele) — fichiers `ABOUT.md` (section *Bluetooth data*) et `bluez.py`, commit `880859c` (avril 2019), licence **Apache 2.0** | Protocole réimplémenté en JavaScript dans `js/ble.js` ; aucun code copié |
+| Service Bluetooth `ffa0` et nom `populele` | [sbeh/populele-gui](https://github.com/sbeh/populele-gui.github.io), [JokerCatz/openfret](https://github.com/JokerCatz/openfret) (`notes/PROTOCOL-NOTES.md`) | Informations seulement ; aucun code copié |
 | Format ChordPro | [Spécification ChordPro](https://www.chordpro.org/chordpro/) (format ouvert) | Lecture des directives `{title:}`, `{artist:}`, `{comment:}` et des accords `[C]` dans `js/parser.js` |
 | Web Bluetooth | [Spécification W3C Web Bluetooth](https://webbluetoothcg.github.io/web-bluetooth/) | API utilisée dans `js/ble.js` |
 | Bluefy | [Bluefy – Web BLE Browser](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055) (App Store) | Navigateur conseillé sur iPhone (non inclus) |
@@ -87,4 +88,5 @@ Fichiers :
 - Testé uniquement avec un faux appareil Bluetooth : le premier essai sur le vrai Populele peut demander un
   ajustement du calibrage. En cas de souci de connexion, copier le **journal Bluetooth** (Réglages) et l'ouvrir en issue.
 - Les LEDs ne gèrent que allumé/éteint (pas de luminosité) via Bluetooth.
-- Le Populele 2 (56 LEDs) utilise probablement un autre protocole et n'est pas pris en charge.
+- Populele 2 : on suppose qu'il parle comme le 1, car l'app officielle n'a qu'une seule catégorie « populele »
+  (même nom, même service, d'après openfret). Personne ne l'a encore confirmé sur un vrai Populele 2.

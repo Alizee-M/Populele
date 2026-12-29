@@ -1,9 +1,12 @@
-// Communication Bluetooth avec le Populele 1.
+// Communication Bluetooth avec le Populele (1 : 18 cases ; 2 et 2 Pro : 14 cases).
 //
 // SOURCE du protocole : projet Hackulele (licence Apache 2.0)
 //   https://github.com/serdrad0x/Hackulele (commit 880859c, avril 2019)
 //   - ABOUT.md, section « Bluetooth data » : format de la trame 19 octets, UUID dc86
 //   - bluez.py : ordre des cordes G C E A, en-tête 0xF1, 6 octets de fin, puce Dialog (service fef5)
+// Service FFA0 (celui qui contient dc86) et nom « populele » : relevés par
+//   https://github.com/sbeh/populele-gui.github.io et https://github.com/JokerCatz/openfret,
+//   qui a étudié l'app officielle : elle n'y distingue pas plusieurs modèles de Populele.
 // Aucun code n'a été copié : le protocole a été réimplémenté en JavaScript (Web Bluetooth).
 //
 // Trame de 19 octets écrite sur la caractéristique 0000dc86-… :
@@ -12,6 +15,7 @@
 // seules les 18 premières LED existent (18 cases).
 
 const CHAR_UUID = '0000dc86-0000-1000-8000-00805f9b34fb';
+const LED_SERVICE = '0000ffa0-0000-1000-8000-00805f9b34fb';
 const DIALOG_SUOTA = '0000fef5-0000-1000-8000-00805f9b34fb';
 
 export const NB_FRETS = 18;
@@ -21,10 +25,11 @@ function uuid16(n) {
   return '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
 }
 
-// On ne connaît pas le service qui contient dc86 : on autorise une large plage
-// de services candidats, puis on cherche la caractéristique dans tous.
+// Le navigateur ne montre que les services demandés ici. FFA0 est le bon sur les appareils
+// connus ; les autres servent de secours si un modèle est différent.
 const CANDIDATE_SERVICES = (() => {
-  const list = [DIALOG_SUOTA];
+  const list = [LED_SERVICE, DIALOG_SUOTA];
+  for (let i = 0xffa1; i <= 0xffaf; i++) list.push(uuid16(i));
   for (let i = 0xdc00; i <= 0xdcff; i++) list.push(uuid16(i));
   for (const n of [0xfff0, 0xffe0, 0xffe5, 0xfee7, 0xfee9, 0x180a, 0x180f, 0x1801]) list.push(uuid16(n));
   return list;
@@ -40,7 +45,7 @@ export class Populele extends EventTarget {
     this._pending = null;
     this._writing = false;
     this._wantConnected = false;
-    this.settings = { fretOffset: 0, reverseStrings: false, reverseFrets: false };
+    this.settings = { fretOffset: 0, reverseStrings: false, reverseFrets: false, frets: 14 };
   }
 
   static isSupported() {

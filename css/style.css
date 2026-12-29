@@ -187,3 +187,6 @@ dialog textarea { width: 100%; font-size: 1rem; border-radius: 10px; border: 1px
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .beat-dots.arrows { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .topbar h1 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 1.05rem; line-height: 1.15; }
+.f14 .far { display: none; }
+.f14 .board-in { grid-template-columns: 2.6rem repeat(14, 44px); }
+#view-calibrate .cards button { background: var(--accent); }

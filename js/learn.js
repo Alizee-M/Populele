@@ -13,7 +13,7 @@ const STRING_NAMES = ['Sol', 'Do', 'Mi', 'La'];
 // Manche dessiné à l'écran : cordes de haut en bas comme quand on le regarde en jouant.
 export function fretboard(el, onTap) {
   el.classList.add('board');
-  el.innerHTML = '<div class="board-in">' + STRING_NAMES.map((n, s) => `<b>${n}</b>` + Array.from({ length: 18 }, (_, f) => `<button data-s="${s}" data-f="${f}" aria-label="Corde ${n}, case ${f + 1}"></button>`).join('')).join('') + '<b></b>' + Array.from({ length: 18 }, (_, f) => `<i>${f + 1}</i>`).join('') + '</div>';
+  el.innerHTML = '<div class="board-in">' + STRING_NAMES.map((n, s) => `<b>${n}</b>` + Array.from({ length: 18 }, (_, f) => `<button class="${f > 13 ? 'far' : ''}" data-s="${s}" data-f="${f}" aria-label="Corde ${n}, case ${f + 1}"></button>`).join('')).join('') + '<b></b>' + Array.from({ length: 18 }, (_, f) => `<i class="${f > 13 ? 'far' : ''}">${f + 1}</i>`).join('') + '</div>';
   const cells = [...el.querySelectorAll('button')];
   if (onTap) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) onTap(+b.dataset.s, +b.dataset.f); });
   else for (const c of cells) c.tabIndex = -1;
@@ -249,15 +249,16 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
     store.set('drawing', drawn); put(drawn);
   });
   const put = (leds) => { lightBoard.paint(leds); uke.showLeds(uke.mapLeds(leds)); };
-  const each = (fn) => { const o = []; for (let s = 0; s < 4; s++) for (let f = 0; f < 18; f++) if (fn(s, f)) o.push({ string: s, led: f }); return o; };
+  const N = () => uke.settings.frets;
+  const each = (fn) => { const o = []; for (let s = 0; s < 4; s++) for (let f = 0; f < N(); f++) if (fn(s, f)) o.push({ string: s, led: f }); return o; };
   function run(fn, ms) { stopAnim(); t0 = 0; const go = () => { put(fn(t0++)); }; go(); aTimer = setInterval(go, ms); }
   function stopAnim() { clearInterval(aTimer); aTimer = null; resetMic(); }
   let drops = [];
   const ANIMS = {
     wave: () => run((t) => each((s, f) => Math.round(1.5 + 1.5 * Math.sin((f + t) / 2)) === s), 130),
-    chase: () => run((t) => { const x = t % 34, h = x < 18 ? x : 34 - x; return each((s, f) => Math.abs(f - h) < 2); }, 130),
-    rain: () => run(() => { drops = drops.map((d) => ({ ...d, led: d.led + 1 })).filter((d) => d.led < 18); drops.push({ string: Math.floor(Math.random() * 4), led: 0 }); return drops; }, 170),
-    heart: () => run((t) => (t % 4 === 1 || t % 4 === 3 ? [] : each((s, f) => textColumns('♥')[f - 6]?.[s])), 380),
+    chase: () => run((t) => { const n = 2 * N() - 2, x = t % n, h = x < N() ? x : n - x; return each((s, f) => Math.abs(f - h) < 2); }, 130),
+    rain: () => run(() => { drops = drops.map((d) => ({ ...d, led: d.led + 1 })).filter((d) => d.led < N()); drops.push({ string: Math.floor(Math.random() * 4), led: 0 }); return drops; }, 170),
+    heart: () => run((t) => (t % 4 === 1 || t % 4 === 3 ? [] : each((s, f) => textColumns('♥')[f - ((N() - 5) >> 1)]?.[s])), 380),
   };
   $('#l-anims').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ANIMS[b.dataset.a](); });
   $('#l-text').value = store.get('message', 'Maman ♥');
@@ -265,22 +266,23 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
     const txt = $('#l-text').value, cols = textColumns(txt);
     if (!cols.length) { banner('Écris un message avec des lettres.'); return; }
     store.set('message', txt);
-    run((t) => { const o = t % (cols.length + 18); return each((s, f) => cols[f - 18 + o]?.[s]); }, 150);
+    run((t) => { const o = t % (cols.length + N()); return each((s, f) => cols[f - N() + o]?.[s]); }, 150);
   });
   $('#l-sound').addEventListener('click', async (e) => {
     const btn = e.currentTarget, was = btn.classList.contains('on');
     stopAnim();
     if (was) { put([]); return; }
     let peak = 0.05, n = 0;
-    await toggleMic(btn, ({ level }) => { if (n++ % 2) return; peak = Math.max(peak * 0.995, level, 0.02); const h = Math.round((level / peak) * 18); put(each((s, f) => f < h)); });
+    await toggleMic(btn, ({ level }) => { if (n++ % 2) return; peak = Math.max(peak * 0.995, level, 0.02); const h = Math.round((level / peak) * N()); put(each((s, f) => f < h)); });
   });
   $('#l-clear').addEventListener('click', () => { stopAnim(); drawn = []; store.set('drawing', drawn); put([]); });
   hooks.lights = { enter() { put(drawn); }, leave: stopAnim };
 
   // ---------- Assistant de premier branchement ----------
+  let calTest = 2;
   const calBoard = fretboard($('#cal-board'), (s, f) => {
     if (s === 1 || s === 2) { banner('Normalement une corde du bord s’allume. Regarde bien quelle case est allumée, puis touche-la.', 'error'); return; }
-    const c = calibrationFrom(s, f);
+    const c = calibrationFrom(s, f, calTest);
     if (!c) { banner('Cette case est trop loin de celle attendue. Vérifie et touche la case allumée.', 'error'); return; }
     Object.assign(uke.settings, c); store.set('settings', uke.settings); store.set('checked', true);
     calBoard.paint([{ string: s, led: f }]);
@@ -288,13 +290,26 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
     banner('C’est réglé ! Le ukulélé montre maintenant l’accord de Do.');
     setTimeout(() => show('learn'), 1500);
   });
-  hooks.calibrate = { enter() { calBoard.paint([]); uke.showLeds([{ string: 3, led: 2 }]); } };
+  const calShow = () => { calBoard.paint([]); uke.showLeds([{ string: 3, led: calTest }]); };
+  hooks.calibrate = { enter() { calTest = 2; $('#cal-step').hidden = true; $('#cal-model').hidden = false; uke.clear(); } };
+  $('#cal-model').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setModel(+b.dataset.frets); $('#cal-model').hidden = true; $('#cal-step').hidden = false; calShow(); } });
+  // Si le sens est inversé, la lumière d'essai peut tomber au-delà de la 14e case : on essaie l'autre bout.
+  $('#cal-none').addEventListener('click', () => {
+    if (calTest === 2) { calTest = 15; calShow(); banner('J’en essaie une autre. Regarde bien tout le manche.'); return; }
+    calTest = 2; show('settings');
+    banner('Aucune lumière ne répond. Touche « Copier le journal » en bas de cette page et envoie-le à Alizée.', 'error');
+  });
+  function setModel(n) { uke.settings.frets = n; store.set('settings', uke.settings); paintModel(); }
+  function paintModel() { document.body.classList.toggle('f14', N() === 14); $('#model').value = N(); }
+  $('#model').addEventListener('change', (e) => setModel(+e.target.value));
+  paintModel();
   $('#s-cal').addEventListener('click', () => { if (uke.status === 'connected') show('calibrate'); else banner('Connecte d’abord le ukulélé, en haut à droite.'); });
 }
 
-// On allume la lumière brute n° 3 de la 4e corde ; la personne dit où elle la voit.
-export function calibrationFrom(string, led) {
-  const reverseFrets = led > 8, fretOffset = reverseFrets ? 15 - led : 2 - led;
-  return Math.abs(fretOffset) > 3 ? null : { reverseStrings: string === 0, reverseFrets, fretOffset };
+// On allume une lumière brute de la 4e corde (test) ; la personne dit où elle la voit.
+// test = 15 ne sert que si la 2 est restée invisible, donc si le sens est inversé.
+export function calibrationFrom(string, led, test = 2) {
+  const reverseFrets = test > 8 ? led < 9 : led > 8, fretOffset = reverseFrets ? 17 - test - led : test - led;
+  return Math.abs(fretOffset) > 5 ? null : { reverseStrings: string === 0, reverseFrets, fretOffset };
 }
 export const arrows = (r) => [...r.p].map((c) => `<span class="${c === '-' ? 'rest' : ''}">${c === 'B' ? '↓' : c === 'H' ? '↑' : '·'}</span>`).join('');

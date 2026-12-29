@@ -110,5 +110,29 @@ for (const reverseStrings of [false, true]) for (const reverseFrets of [false, t
   ok(JSON.stringify(calibrationFrom(...seen)) === JSON.stringify(u.settings), 'calibrage ' + JSON.stringify(u.settings) + ' vu ' + seen);
 }
 
+// Manche à 14 cases câblé à l'envers : la lumière 2 est hors du manche, on teste la 15
+{
+  const c = calibrationFrom(3, 2, 15), u = new Populele();
+  Object.assign(u.settings, c);
+  ok(c.reverseFrets && u.ledsForFrets([0, 0, 0, 3])[0].led === 15, 'calibrage inversé 14 cases');
+  ok(u.settings.frets === 14, '14 cases par défaut');
+}
+
+// Un faux navigateur qui, comme les vrais, ne montre que les services demandés
+{
+  const u16 = (n) => `0000${n}-0000-1000-8000-00805f9b34fb`, sent = [];
+  const car = { uuid: u16('dc86'), properties: { writeWithoutResponse: true }, writeValueWithoutResponse: async (f) => sent.push(f) };
+  const svcs = [{ uuid: u16('ffa0'), getCharacteristics: async () => [car] }];
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { bluetooth: { requestDevice: async (o) => {
+    const d = new EventTarget();
+    d.name = 'populele';
+    d.gatt = { connected: true, disconnect() {}, connect: async () => ({ disconnect() {}, getPrimaryServices: async () => svcs.filter((s) => o.optionalServices.includes(s.uuid)) }) };
+    return o.filters.some((f) => f.namePrefix && d.name.startsWith(f.namePrefix)) ? d : null;
+  } } } });
+  const u = new Populele();
+  try { await u.connect(); u.showFrets([0, 0, 0, 3]); await new Promise((r) => setTimeout(r, 20)); } catch (e) { ok(false, 'connexion : ' + e.message); }
+  ok(u.status === 'connected' && sent.length === 1 && sent[0][10] === 0x20, 'connexion par le service ffa0');
+}
+
 console.log(fail ? fail + ' échec(s)' : 'Tous les tests passent');
 process.exit(fail ? 1 : 0);

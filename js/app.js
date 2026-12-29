@@ -390,20 +390,20 @@ $('#s-connect-all').addEventListener('click', () => doConnect(true));
 $('#s-disconnect').addEventListener('click', () => uke.disconnect());
 let walkTimer = null;
 const stopWalk = () => { clearInterval(walkTimer); walkTimer = null; };
-$('#t-all').addEventListener('click', () => { stopWalk(); const l = []; for (let s = 0; s < 4; s++) for (let f = 0; f < 18; f++) l.push({ string: s, led: f }); uke.showLeds(l); });
+$('#t-all').addEventListener('click', () => { stopWalk(); const l = []; for (let s = 0; s < 4; s++) for (let f = 0; f < uke.settings.frets; f++) l.push({ string: s, led: f }); uke.showLeds(l); });
 $('#t-off').addEventListener('click', () => { stopWalk(); uke.clear(); });
 $('#t-c').addEventListener('click', () => { stopWalk(); uke.showFrets(shapeFor('C').frets); });
 $('#t-walk').addEventListener('click', () => {
   stopWalk();
   let f = 1;
   walkTimer = setInterval(() => {
-    if (f > 18) { stopWalk(); uke.clear(); return; }
+    if (f > uke.settings.frets) { stopWalk(); uke.clear(); return; }
     uke.showFrets([f, f, f, f]);
     f++;
   }, 400);
 });
-$('#off-up').addEventListener('click', () => { uke.settings.fretOffset = Math.min(3, uke.settings.fretOffset + 1); saveSettings(); renderSettings(); uke.showFrets(shapeFor('C').frets); });
-$('#off-down').addEventListener('click', () => { uke.settings.fretOffset = Math.max(-3, uke.settings.fretOffset - 1); saveSettings(); renderSettings(); uke.showFrets(shapeFor('C').frets); });
+$('#off-up').addEventListener('click', () => { uke.settings.fretOffset = Math.min(5, uke.settings.fretOffset + 1); saveSettings(); renderSettings(); uke.showFrets(shapeFor('C').frets); });
+$('#off-down').addEventListener('click', () => { uke.settings.fretOffset = Math.max(-5, uke.settings.fretOffset - 1); saveSettings(); renderSettings(); uke.showFrets(shapeFor('C').frets); });
 $('#rev-strings').addEventListener('change', (e) => { uke.settings.reverseStrings = e.target.checked; saveSettings(); uke.showFrets(shapeFor('C').frets); });
 $('#rev-frets').addEventListener('change', (e) => { uke.settings.reverseFrets = e.target.checked; saveSettings(); uke.showFrets(shapeFor('C').frets); });
 
