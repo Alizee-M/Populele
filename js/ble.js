@@ -45,7 +45,7 @@ export class Populele extends EventTarget {
     this._pending = null;
     this._writing = false;
     this._wantConnected = false;
-    this.settings = { fretOffset: 0, reverseStrings: false, reverseFrets: false, frets: 14 };
+    this.settings = { fretOffset: 0, reverseStrings: false, reverseFrets: false, frets: 18 };
   }
 
   static isSupported() {

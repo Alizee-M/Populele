@@ -1,0 +1,8 @@
+services:
+  populele:
+    build: .
+    image: populele:local
+    container_name: populele
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8095}:80"

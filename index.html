@@ -198,16 +198,10 @@ ou bien :
     </section>
 
     <section id="view-calibrate" class="view" hidden>
-      <div id="cal-model">
-        <p class="big-line">Quel est ton ukulélé ?</p>
-        <div class="cards"><button data-frets="14"><b>Populele 2</b>En plastique, 14 cases</button><button data-frets="18"><b>Populele 1</b>En bois, 18 cases</button></div>
-      </div>
-      <div id="cal-step" hidden>
       <p class="big-line">Regarde ton ukulélé : une seule lumière est allumée. Touche ici la même case.</p>
       <div id="cal-board"></div>
       <p class="hint">En haut, la corde la plus proche de ton visage quand tu joues. La case 1 est tout près des clés. Fais glisser le manche si besoin.</p>
       <button id="cal-none" class="btn wide">Je ne vois aucune lumière</button>
-      </div>
     </section>
 
     <!-- Réglages -->
@@ -218,7 +212,7 @@ ou bien :
         <button id="s-connect-all" class="btn">Voir tous les appareils</button>
         <button id="s-disconnect" class="btn">Déconnecter</button>
       </div>
-      <p class="hint">Allume d'abord le Populele (Populele 1 : appui long 4–5 s sur le bouton ; Populele 2 : bouton au dos). Si rien n'apparaît dans la liste, essaie « Voir tous les appareils ». Il ne faut <b>pas</b> l'appairer dans les réglages Bluetooth de l'iPhone, et l'app PopuMusic doit être fermée.</p>
+      <p class="hint">Allume d'abord le Populele (appui long 4–5 s sur le bouton). Si rien n'apparaît dans la liste, essaie « Voir tous les appareils ». Il ne faut <b>pas</b> l'appairer dans les réglages Bluetooth de l'iPhone, et l'app PopuMusic doit être fermée.</p>
 
       <h2>Tester les lumières</h2>
       <div class="row wrap">
@@ -229,7 +223,7 @@ ou bien :
       </div>
 
       <h2>Calibrage</h2>
-      <label class="tool-group"><span>Modèle</span><select id="model"><option value="14">Populele 2 (14 cases)</option><option value="18">Populele 1 (18 cases)</option></select></label>
+      <label class="tool-group"><span>Modèle</span><select id="model"><option value="18">Populele 1 (18 cases)</option><option value="14">Populele 2 (14 cases, non essayé)</option></select></label>
       <button id="s-cal" class="btn primary wide">Vérifier les lumières pas à pas</button>
       <p class="hint">Avec « Accord de Do », seule la <b>3e case de la corde du bas (La)</b> doit s'allumer. Sinon, ajuste ici.</p>
       <div class="tool-group">
@@ -253,7 +247,7 @@ ou bien :
       <button id="copy-log" class="btn small">Copier le journal</button>
 
       <h2>À propos</h2>
-      <p class="hint">Application libre faite pour le Populele 1 et le Populele 2. Le protocole Bluetooth vient du projet
+      <p class="hint">Application libre faite pour le Populele 1. Le protocole Bluetooth vient du projet
         <a href="https://github.com/serdrad0x/Hackulele" target="_blank" rel="noopener">Hackulele</a> (Apache 2.0).
         Les sources détaillées sont dans le fichier README du dépôt
         <a href="https://github.com/Alizee-M/Populele" target="_blank" rel="noopener">Alizee-M/Populele</a>.</p>

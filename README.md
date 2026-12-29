@@ -1,6 +1,6 @@
 # Populele – mes chansons
 
-Petite application web pour le **Populele 1** (18 cases, 72 LEDs) et le **Populele 2** (14 cases, 56 LEDs), qui remplace l'app PopuMusic.
+Petite application web pour le **Populele 1** (ukulélé connecté à 72 LEDs), qui remplace l'app PopuMusic.
 Elle permet de jouer **n'importe quelle chanson** : on colle les accords et paroles copiés depuis un site, et les
 doigtés s'allument sur le manche au fil de la chanson.
 
@@ -13,10 +13,10 @@ Safari et Chrome sur iPhone ne donnent pas accès au Bluetooth aux sites web. Il
 
 1. Installer **Bluefy – Web BLE Browser** depuis l'App Store.
 2. Fermer complètement l'app PopuMusic (sinon elle garde la connexion).
-3. Allumer le Populele (1 : appui long 4–5 s sur le bouton ; 2 : bouton au dos).
+3. Allumer le Populele (appui long 4–5 s sur le bouton).
 4. Dans Bluefy, ouvrir l'adresse ci-dessus, puis toucher **Connecter** et choisir le ukulélé.
    Si la liste est vide : Réglages › **Voir tous les appareils**.
-5. À la première connexion, choisir le modèle. Une seule lumière s'allume ensuite : toucher la même case à l'écran, et l'app règle le sens des
+5. À la première connexion, une seule lumière s'allume : toucher la même case à l'écran, et l'app règle le sens des
    cordes et des cases toute seule. À refaire si besoin dans Réglages › **Vérifier les lumières pas à pas**.
 6. Pour revenir facilement à l'app, l'ajouter aux favoris de Bluefy.
 
@@ -46,6 +46,29 @@ Sur Android, l'app marche directement dans Chrome.
 - **Réglages** : connexion, assistant de vérification des lumières, tests des LEDs, calibrage, sauvegarde/restauration des chansons, journal Bluetooth.
 
 Les chansons sont enregistrées dans le navigateur du téléphone (pensez à faire « Sauvegarder » de temps en temps).
+
+## Mettre l'app en ligne
+
+L'adresse doit être en **https** avec un certificat valide, sinon le navigateur refuse le Bluetooth et le micro.
+
+**GitHub Pages** (gratuit, https inclus) : Settings › Pages › Source « Deploy from a branch » › branche `main`,
+dossier `/ (root)` › Save.
+
+**Portainer** :
+1. Stacks › Add stack, nom `populele`, méthode **Repository**.
+2. Repository URL : `https://github.com/Alizee-M/Populele`, référence `refs/heads/main`, fichier `docker-compose.yml`.
+3. Deploy. L'app répond en http sur le port 8095 (variable `PORT` pour en changer).
+4. Passer par un reverse proxy https. L'app marche aussi dans un sous-dossier, donc sans sous-domaine. Avec Caddy,
+   dans le bloc du domaine existant (remplacer `ADRESSE_DU_SERVEUR`) :
+
+```
+redir /populele /populele/
+handle_path /populele/* {
+    reverse_proxy ADRESSE_DU_SERVEUR:8095
+}
+```
+
+Mise à jour : dans la stack, « Pull and redeploy ».
 
 ## Sources et crédits
 
@@ -88,5 +111,5 @@ Fichiers :
 - Testé uniquement avec un faux appareil Bluetooth : le premier essai sur le vrai Populele peut demander un
   ajustement du calibrage. En cas de souci de connexion, copier le **journal Bluetooth** (Réglages) et l'ouvrir en issue.
 - Les LEDs ne gèrent que allumé/éteint (pas de luminosité) via Bluetooth.
-- Populele 2 : on suppose qu'il parle comme le 1, car l'app officielle n'a qu'une seule catégorie « populele »
+- Populele 2 (14 cases, à choisir dans Réglages › Modèle) : non essayé. On suppose qu'il parle comme le 1, car l'app officielle n'a qu'une seule catégorie « populele »
   (même nom, même service, d'après openfret). Personne ne l'a encore confirmé sur un vrai Populele 2.

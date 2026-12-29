@@ -115,7 +115,7 @@ for (const reverseStrings of [false, true]) for (const reverseFrets of [false, t
   const c = calibrationFrom(3, 2, 15), u = new Populele();
   Object.assign(u.settings, c);
   ok(c.reverseFrets && u.ledsForFrets([0, 0, 0, 3])[0].led === 15, 'calibrage inversé 14 cases');
-  ok(u.settings.frets === 14, '14 cases par défaut');
+  ok(u.settings.frets === 18, 'Populele 1 (18 cases) par défaut');
 }
 
 // Un faux navigateur qui, comme les vrais, ne montre que les services demandés

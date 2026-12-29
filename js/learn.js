@@ -291,8 +291,7 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
     setTimeout(() => show('learn'), 1500);
   });
   const calShow = () => { calBoard.paint([]); uke.showLeds([{ string: 3, led: calTest }]); };
-  hooks.calibrate = { enter() { calTest = 2; $('#cal-step').hidden = true; $('#cal-model').hidden = false; uke.clear(); } };
-  $('#cal-model').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setModel(+b.dataset.frets); $('#cal-model').hidden = true; $('#cal-step').hidden = false; calShow(); } });
+  hooks.calibrate = { enter() { calTest = 2; calShow(); } };
   // Si le sens est inversé, la lumière d'essai peut tomber au-delà de la 14e case : on essaie l'autre bout.
   $('#cal-none').addEventListener('click', () => {
     if (calTest === 2) { calTest = 15; calShow(); banner('J’en essaie une autre. Regarde bien tout le manche.'); return; }
