@@ -22,6 +22,42 @@
   <div id="banner" class="banner" hidden></div>
 
   <main>
+    <!-- Tuto : affiché d'office sur iPhone hors de Bluefy, puis avant la première connexion -->
+    <section id="view-guide" class="view guide" hidden>
+      <div id="guide-install">
+        <p class="lead">Pour allumer les lumières du ukulélé, l'iPhone a besoin d'une petite app gratuite : <b>Bluefy</b>. Tu l'installes une seule fois.</p>
+        <ol>
+          <li><h2>Installe Bluefy</h2>
+            <p>Touche le bouton, puis « Obtenir » dans l'App Store. Reviens ensuite sur cette page.</p>
+            <a class="btn primary wide" href="https://apps.apple.com/app/id1492822055">Installer Bluefy (gratuit)</a></li>
+          <li><h2>Ouvre l'app dans Bluefy</h2>
+            <p>Touche le bouton. Si l'iPhone demande la permission, réponds « Ouvrir ».</p>
+            <a id="guide-open" class="btn primary wide" href="#">Ouvrir dans Bluefy</a>
+            <p class="hint">Rien ne se passe ? Copie l'adresse, ouvre Bluefy et colle-la dans la barre d'adresse.</p>
+            <button id="guide-copy" class="btn wide">Copier l'adresse</button>
+            <p class="hint" id="guide-url"></p></li>
+        </ol>
+        <p class="tip">La suite du tuto s'affichera dans Bluefy : allumer le ukulélé et le connecter.</p>
+      </div>
+      <div id="guide-connect">
+        <p class="lead">Il reste à connecter ton ukulélé. Ça prend une minute, et le réglage des lumières ne se fait que la première fois.</p>
+        <ol>
+          <li><h2>Allume le ukulélé</h2>
+            <p>Appuie 4 à 5 secondes sur son bouton. Si l'ancienne app du ukulélé est ouverte, ferme-la.</p></li>
+          <li><h2>Touche « Connecter »</h2>
+            <p>Dans la liste, choisis <b>populele</b>. Si l'iPhone demande d'autoriser le Bluetooth, réponds oui.</p>
+            <button id="guide-connect-btn" class="btn primary wide">Connecter le ukulélé</button>
+            <p class="hint">La liste est vide ? Vérifie que le ukulélé est allumé et tout près, puis essaie avec ce bouton.</p>
+            <button id="guide-all" class="btn wide">Voir tous les appareils</button></li>
+          <li><h2>Montre où est la lumière</h2>
+            <p>Une seule lumière s'allume sur le manche. Touche la même case à l'écran, et c'est réglé pour toujours.</p>
+            <div class="mini" aria-hidden="true"><i></i><i></i><i class="on"></i><i></i><i></i></div></li>
+        </ol>
+        <p class="tip"><b>Les fois suivantes :</b> allume le ukulélé, ouvre Bluefy, puis touche « Connecter » en haut à droite. Pense à ajouter cette page à tes favoris dans Bluefy.</p>
+      </div>
+      <button id="guide-skip" class="btn wide">Voir l'app sans les lumières</button>
+    </section>
+
     <!-- Liste des chansons -->
     <section id="view-songs" class="view">
       <input id="song-search" class="search" type="search" placeholder="Chercher une chanson…">
@@ -206,6 +242,7 @@ ou bien :
 
     <!-- Réglages -->
     <section id="view-settings" class="view" hidden>
+      <button id="s-guide" class="btn wide">Revoir le tuto iPhone</button>
       <h2>Connexion</h2>
       <div class="row wrap">
         <button id="s-connect" class="btn primary">Connecter le Populele</button>

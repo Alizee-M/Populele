@@ -47,9 +47,9 @@ function ask(msg, { value = null, ok = 'OK' } = {}) {
 // ---------- Navigation ----------
 const hooks = {}; // écrans de learn.js : { enter, leave }
 const LEARN = ['lesson', 'melody', 'rhythm', 'minute', 'notes', 'lights'];
-const TITLES = { songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières' };
+const TITLES = { songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières', guide: 'Bienvenue' };
 let currentView = 'songs';
-const tabOf = (v) => (LEARN.includes(v) ? 'learn' : v === 'play' || v === 'edit' ? 'songs' : v === 'calibrate' ? 'settings' : v);
+const tabOf = (v) => (LEARN.includes(v) ? 'learn' : v === 'play' || v === 'edit' || v === 'guide' ? 'songs' : v === 'calibrate' ? 'settings' : v);
 function show(view, title) {
   for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'view-' + view;
   for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.view === tabOf(view));
@@ -83,6 +83,7 @@ uke.addEventListener('log', () => { if (currentView === 'settings') $('#log').te
 
 async function doConnect(showAll) {
   if (!Populele.isSupported()) {
+    if (isIOS) { show('guide'); return; }
     banner('Le Bluetooth n’est pas disponible ici. Sur iPhone, ouvre cette page dans l’app gratuite « Bluefy ».', 'error');
     return;
   }
@@ -102,6 +103,23 @@ function refreshLeds() {
   else if (currentView === 'chords') showLibChord();
   else hooks[currentView]?.enter?.();
 }
+
+// ---------- Tuto iPhone ----------
+// Un iPad récent se présente comme un Mac, mais avec un écran tactile.
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const appUrl = location.origin + location.pathname;
+$('#guide-open').href = 'bluefy://open?url=' + encodeURIComponent(appUrl);
+$('#guide-url').textContent = appUrl;
+$('#guide-copy').addEventListener('click', async () => { if (await copyText(appUrl)) $('#guide-copy').textContent = 'Adresse copiée ✓'; });
+$('#guide-connect-btn').addEventListener('click', () => doConnect(false));
+$('#guide-all').addEventListener('click', () => doConnect(true));
+$('#guide-skip').addEventListener('click', () => show('songs'));
+$('#s-guide').addEventListener('click', () => show('guide'));
+hooks.guide = { enter() {
+  $('#guide-install').hidden = Populele.isSupported();
+  $('#guide-connect').hidden = !Populele.isSupported();
+  $('#top-title').textContent = Populele.isSupported() ? 'Connecter le ukulélé' : 'Sur iPhone';
+} };
 
 // ---------- Schéma d'accord ----------
 function diagramSVG(frets, scale = 1) {
@@ -432,6 +450,7 @@ $('#reset-demo').addEventListener('click', () => {
 
 // ---------- Démarrage ----------
 initLearn({ uke, show, banner, store, diagramSVG, hooks });
-if (!Populele.isSupported()) banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
-show('songs');
+if (!Populele.isSupported() && !isIOS) banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
+// Dans Safari, à chaque ouverture : c'est là qu'on tombe si on touche le lien reçu.
+show(isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'songs' : 'guide') : 'songs');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

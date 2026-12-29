@@ -190,3 +190,16 @@ dialog textarea { width: 100%; font-size: 1rem; border-radius: 10px; border: 1px
 .f14 .far { display: none; }
 .f14 .board-in { grid-template-columns: 2.6rem repeat(14, 44px); }
 .tool-group select { min-width: 0; max-width: 62%; }
+
+/* Tuto */
+a.btn { display: block; text-align: center; text-decoration: none; }
+.guide .lead { font-size: 1.1rem; line-height: 1.45; }
+.guide ol { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.guide li { counter-increment: s; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: .8rem; }
+.guide li h2 { margin: 0 0 .5rem 2.8rem; min-height: 2.1rem; display: flex; align-items: center; color: var(--ink); font-size: 1.15rem; }
+.guide li h2::before { content: counter(s); position: absolute; left: 1rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--chord); color: #fff; }
+.guide li p { margin: .4rem 0; line-height: 1.45; }
+#guide-url { overflow-wrap: anywhere; text-align: center; }
+.mini { display: grid; grid-template-columns: repeat(5, 1fr); background: #33241b; border-radius: 10px; margin-top: .7rem; overflow: hidden; }
+.mini i { height: 54px; border-right: 2px solid #b9a48f; display: grid; place-items: center; background: linear-gradient(#0000 47%, #d9cbbb 47%, #d9cbbb 53%, #0000 53%); }
+.mini i.on::after { content: ''; width: 26px; height: 26px; border-radius: 50%; background: #ff5a3c; box-shadow: 0 0 0 5px #ff5a3c55; }
