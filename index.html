@@ -32,6 +32,19 @@
   </svg>
 
   <main>
+    <!-- Connexion (serveur maison) -->
+    <section id="view-login" class="view" hidden>
+      <form id="login-form">
+        <p class="lead">Entre ton prénom et ton mot de passe pour retrouver tes chansons et tes leçons.</p>
+        <label class="field">Prénom<input id="login-name" type="text" autocomplete="username" autocapitalize="words" maxlength="30" required></label>
+        <label class="field">Mot de passe<input id="login-pass" type="password" autocomplete="current-password" required></label>
+        <label id="login-code-field" class="field" hidden>Code de la maison<input id="login-code" type="password" autocomplete="off"></label>
+        <p id="login-hint" class="hint" hidden>Choisis un mot de passe d'au moins 8 caractères. Le code de la maison est donné par la personne qui a installé l'app. Si le compte existe déjà, seul son mot de passe change.</p>
+        <button id="login-ok" class="btn primary wide">Entrer</button>
+      </form>
+      <button id="login-switch" class="btn wide">Créer un compte ou changer de mot de passe</button>
+    </section>
+
     <!-- Accueil -->
     <section id="view-home" class="view" hidden>
       <div class="tiles">
@@ -283,6 +296,11 @@ ou bien :
     <!-- Réglages -->
     <section id="view-settings" class="view" hidden>
       <button id="s-guide" class="btn wide">Revoir le tuto iPhone</button>
+      <div id="account-box" hidden>
+        <h2>Mon compte</h2>
+        <p class="hint">Connecté au nom de <b id="account-name"></b>. Chansons et progrès sont enregistrés sur le serveur.</p>
+        <button id="logout" class="btn">Me déconnecter</button>
+      </div>
       <h2>Connexion</h2>
       <div class="row wrap">
         <button id="s-connect" class="btn primary">Connecter le Populele</button>

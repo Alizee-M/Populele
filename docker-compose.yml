@@ -5,4 +5,11 @@ services:
     container_name: populele
     restart: unless-stopped
     ports:
-      - "${PORT:-8095}:80"
+      - "${PORT:-8095}:8095"
+    environment:
+      # Code à donner pour créer un compte, 8 caractères ou plus.
+      CODE: ${CODE:?Ajoute une variable CODE}
+    volumes:
+      - donnees:/data
+volumes:
+  donnees:

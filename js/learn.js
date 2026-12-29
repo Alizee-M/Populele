@@ -79,6 +79,7 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
   // ---------- Sommaire ----------
   let done = store.get('lessons', []);
   hooks.learn = { enter() {
+    done = store.get('lessons', []);
     uke.clear();
     const next = LESSONS.find((l) => !done.includes(l.id));
     $('#lesson-bar').style.width = (100 * done.length) / LESSONS.length + '%';
@@ -103,7 +104,7 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
   }
   function lessonStep() {
     pos++;
-    if (pos >= lesson.seq.length && !done.includes(lesson.id)) { done = [...done, lesson.id]; store.set('lessons', done); }
+    if (pos >= lesson.seq.length && !done.includes(lesson.id)) { done = [...new Set([...store.get('lessons', []), lesson.id])]; store.set('lessons', done); }
     lessonPaint();
   }
   $('#lesson-ok').addEventListener('click', lessonStep);
@@ -202,7 +203,7 @@ export function initLearn({ uke, show, banner, store, diagramSVG, hooks }) {
       if (left > 0) { $('#g-left').textContent = left + ' s'; return; }
       stopGame();
       const k = pair.join('-'), record = score > (best[k] || 0);
-      if (record) { best[k] = score; store.set('best', best); }
+      if (record) { Object.assign(best, store.get('best', {})); best[k] = Math.max(score, best[k] || 0); store.set('best', best); }
       banner(record ? `Nouveau record : ${score} accords !` : `Terminé : ${score} accords.`);
       const s = score; paintGame(); $('#g-score').textContent = s;
     }, 1000);

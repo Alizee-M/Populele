@@ -303,3 +303,7 @@ input, textarea { color: var(--ink); }
 .guide li h2 { border: 0; padding: 0; }
 @media (max-width: 370px) { .tab span { font-size: .6rem; } }
 .cascade .beat-dots, .cascade .beat-dots.arrows { position: static; transform: none; width: max-content; margin: 0 auto .7rem; }
+
+/* Connexion */
+.locked .tabbar, .locked .gear, .locked .conn { display: none; }
+#login-form { margin-bottom: 1rem; }

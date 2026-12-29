@@ -48,7 +48,7 @@ Sur Android, l'app marche directement dans Chrome.
 - **Accords** : bibliothèque des 12 notes × 12 types d'accords, allumés sur le manche.
 - **Réglages** : connexion, assistant de vérification des lumières, tests des LEDs, calibrage, sauvegarde/restauration des chansons, journal Bluetooth.
 
-Les chansons sont enregistrées dans le navigateur du téléphone (pensez à faire « Sauvegarder » de temps en temps).
+Sans compte, les chansons sont enregistrées dans le navigateur du téléphone (pensez à faire « Sauvegarder » de temps en temps).
 
 ## Mettre l'app en ligne
 
@@ -57,21 +57,19 @@ L'adresse doit être en **https** avec un certificat valide, sinon le navigateur
 **GitHub Pages** (gratuit, https inclus) : Settings › Pages › Source « Deploy from a branch » › branche `main`,
 dossier `/ (root)` › Save.
 
-**Portainer** :
+Ici il n'y a pas de compte : tout reste sur le téléphone.
+
+**Chez soi, avec comptes** (Portainer) : chacun se connecte, et ses chansons et progrès sont enregistrés sur le serveur.
 1. Stacks › Add stack, nom `populele`, méthode **Repository**.
 2. Repository URL : `https://github.com/Alizee-M/Populele`, référence `refs/heads/main`, fichier `docker-compose.yml`.
-3. Deploy. L'app répond en http sur le port 8095 (variable `PORT` pour en changer).
-4. Passer par un reverse proxy https. L'app marche aussi dans un sous-dossier, donc sans sous-domaine. Avec Caddy,
-   dans le bloc du domaine existant (remplacer `ADRESSE_DU_SERVEUR`) :
+3. Environment variables : ajouter `CODE`, un code secret d'au moins 8 caractères. Il sert à créer un compte ou à changer un mot de passe oublié.
+4. Deploy. L'app répond en http sur le port 8095 (variable `PORT` pour en changer).
+5. Dans Nginx Proxy Manager : Proxy Hosts › Add, un nom de domaine à soi, schéma `http`, adresse du serveur, port `8095`,
+   puis onglet SSL : demander un certificat et cocher « Force SSL ».
 
-```
-redir /populele /populele/
-handle_path /populele/* {
-    reverse_proxy ADRESSE_DU_SERVEUR:8095
-}
-```
-
-Mise à jour : dans la stack, « Pull and redeploy ».
+Ne pas ouvrir le port 8095 sur Internet : seul le proxy https doit être joignable de l'extérieur.
+L'app marche aussi dans un sous-dossier, si le proxy retire le nom du dossier.
+Les données sont dans le volume Docker `donnees`, un fichier par personne. Mise à jour : « Pull and redeploy », les données restent.
 
 ## Sources et crédits
 

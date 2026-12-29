@@ -6,16 +6,13 @@ import { CATALOG, CATEGORIES } from './catalog.js';
 import { packSongs, unpackSongs, mergeSongs } from './share.js';
 import { RHYTHMS } from './lessons.js';
 import { audioContext, click, strum, startMic, stopMic, micOn, Listener } from './audio.js';
+import { store, hasServer, account, login, logout } from './store.js';
 import { initLearn, arrows, chordTarget, frenchChord } from './learn.js';
 
 const $ = (s) => document.querySelector(s);
 const uke = new Populele();
 
 // ---------- Stockage ----------
-const store = {
-  get(key, def) { try { const v = localStorage.getItem('populele.' + key); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
-  set(key, val) { try { localStorage.setItem('populele.' + key, JSON.stringify(val)); } catch (e) { /* stockage indisponible */ } },
-};
 // Le catalogue vient de l'app ; on n'enregistre que les chansons ajoutées ou modifiées ici.
 const KEEP = ['title', 'artist', 'text', 'bpm', 'beats', 'rhythm', 'transpose'];
 const base = new Map(CATALOG.map((s) => [s.id, s]));
@@ -32,6 +29,7 @@ const isMine = (s) => { const b = base.get(s.id); return !b || KEEP.some((k) => 
 const saveSongs = () => store.set('songs', songs.filter(isMine));
 const newId = () => 's' + Date.now() + Math.random().toString(36).slice(2, 6);
 Object.assign(uke.settings, store.get('settings', {}));
+account.onMerge = () => { hidden = store.get('hidden', []); songs = loadSongs(); };
 const saveSettings = () => store.set('settings', uke.settings);
 
 // ---------- Messages ----------
@@ -61,12 +59,13 @@ function ask(msg, { value = null, ok = 'OK' } = {}) {
 // ---------- Navigation ----------
 const hooks = {}; // écrans de learn.js : { enter, leave }
 const LEARN = ['lesson', 'melody', 'rhythm', 'minute', 'notes', 'lights'];
-const TITLES = { home: 'Populele', songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières', guide: 'Bienvenue' };
+const TITLES = { home: 'Populele', songs: 'Mes chansons', learn: 'Apprendre', tuner: 'Accordeur', chords: 'Accords', settings: 'Réglages', edit: 'Chanson', melody: 'Mélodies', rhythm: 'Rythmes', minute: 'Une minute chrono', notes: 'Trouve la note', lights: 'Lumières', calibrate: 'Vérifier les lumières', guide: 'Bienvenue', login: 'Bienvenue' };
 let currentView = 'songs';
 const tabOf = (v) => (LEARN.includes(v) ? 'learn' : v === 'play' || v === 'edit' || v === 'guide' ? 'songs' : v === 'calibrate' ? 'settings' : v);
 function show(view, title) {
   for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'view-' + view;
   for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.view === tabOf(view));
+  document.body.classList.toggle('locked', view === 'login');
   $('#back').hidden = view !== 'settings' && tabOf(view) === view;
   document.body.classList.toggle('playing', view === 'play');
   if (currentView === 'play') { stopAuto(); stopListen(); }
@@ -132,7 +131,7 @@ $('#guide-copy').addEventListener('click', async () => { if (await copyText(appU
 $('#guide-connect-btn').addEventListener('click', () => doConnect(false));
 $('#guide-all').addEventListener('click', () => doConnect(true));
 $('#guide-skip').addEventListener('click', () => show('home'));
-addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); else receiveSongs(); });
+addEventListener('hashchange', () => { if (location.hash === '#tuto') show('guide'); else if (!account.needLogin) receiveSongs(); });
 $('#s-guide').addEventListener('click', () => show('guide'));
 hooks.guide = { enter() {
   // Adresse en #tuto : tout le tuto, sur n'importe quel appareil.
@@ -574,10 +573,42 @@ $('#reset-demo').addEventListener('click', () => {
   banner('Toutes les chansons de l’app sont de retour.');
 });
 
+// ---------- Compte (serveur maison) ----------
+let creating = false;
+function paintLogin() {
+  $('#login-code-field').hidden = !creating;
+  $('#login-ok').textContent = creating ? 'Valider' : 'Entrer';
+  $('#login-pass').autocomplete = creating ? 'new-password' : 'current-password';
+  $('#login-hint').hidden = !creating;
+  $('#login-switch').textContent = creating ? 'J’ai déjà un compte' : 'Créer un compte ou changer de mot de passe';
+}
+$('#login-switch').addEventListener('click', () => { creating = !creating; paintLogin(); });
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#login-ok').disabled = true;
+  const form = { name: $('#login-name').value, password: $('#login-pass').value };
+  if (creating) form.code = $('#login-code').value;
+  try {
+    const r = await login(form);
+    if (r.status === 200) { location.reload(); return; }
+    banner(r.body.error, 'error');
+  } catch (err) { banner('Le serveur ne répond pas. Vérifie la connexion Internet.', 'error'); }
+  $('#login-ok').disabled = false;
+});
+$('#account-box').hidden = !hasServer;
+$('#account-name').textContent = account.name || '';
+$('#logout').addEventListener('click', async () => {
+  try {
+    if (!(await logout()) && !((await ask('Tes derniers changements ne sont pas encore enregistrés sur le serveur. Si tu te déconnectes, ils seront perdus.', { ok: 'Me déconnecter' })) && (await logout(true)))) return;
+    location.reload();
+  } catch (e) { banner('Le serveur ne répond pas, la déconnexion n’est pas faite.', 'error'); }
+});
+
 // ---------- Démarrage ----------
 initLearn({ uke, show, banner, store, diagramSVG, hooks });
 if (!Populele.isSupported() && !isIOS && location.hash !== '#tuto') banner('Pour allumer le ukulélé depuis un iPhone, ouvre cette page dans l’app gratuite « Bluefy ». Les chansons restent consultables ici.');
 // Dans Safari, à chaque ouverture : c'est là qu'on tombe si on touche le lien reçu.
-show(location.hash === '#tuto' ? 'guide' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'home' : 'guide') : 'home');
-receiveSongs();
+const safari = isIOS && !Populele.isSupported(); // sur iPhone, on se connecte dans Bluefy, pas dans Safari
+show(location.hash === '#tuto' || (account.needLogin && safari) ? 'guide' : account.needLogin ? 'login' : isIOS ? (Populele.isSupported() && store.get('checked', false) ? 'home' : 'guide') : 'home');
+if (!account.needLogin) receiveSongs(); // sinon le lien attend : la page se recharge après la connexion
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
